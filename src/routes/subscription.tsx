@@ -38,7 +38,7 @@ function Subscription() {
         <p className="eyebrow">A commitment to consistency</p>
         <h1>One subscription. No alternatives.</h1>
         <p className="sub">
-          Northline Narrative Online has one mandatory plan: {PRICE} every month.
+          Northline Narrative Online has one mandatory plan: {PRICE} every month, paid at the beginning of the month.
         </p>
       </div>
       <div className="plan">
@@ -50,6 +50,7 @@ function Subscription() {
             {PRICE} <small>/ month</small>
           </p>
           <p>A constant subscription fee. A clear line of accountability.</p>
+          <p>Payment is due at the beginning of each month.</p>
           <ul className="ticks">
             {FEATURES.map((f) => (
               <li key={f}>

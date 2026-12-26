@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://northline-narrative-online.onrender.com/sitemap.xml
