@@ -50,8 +50,8 @@ function Subscription() {
             {PRICE} <small>/ month</small>
           </p>
           <p>A constant subscription fee. A clear line of accountability.</p>
-          <p>Join on the 1st and pay on the 1st of each month.</p>
-          <p>Join mid-month and pay every 30 days, starting the day you first pay. Either way, you have 3 days’ grace.</p>
+          <p>You pay monthly on the date you join.</p>
+          <p>Join on the 29th to 31st and your date becomes the 28th. You have 3 days’ grace.</p>
           <ul className="ticks">
             {FEATURES.map((f) => (
               <li key={f}>
