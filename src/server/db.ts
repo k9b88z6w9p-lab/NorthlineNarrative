@@ -17,11 +17,19 @@ async function connect(): Promise<Query> {
   if (process.env.VERCEL) throw new Error("DATABASE_URL is not set.");
 
   const { PGlite } = await import("@electric-sql/pglite");
-  const { mkdirSync, readFileSync } = await import("node:fs");
+  const { mkdirSync, readdirSync, readFileSync } = await import("node:fs");
   mkdirSync(".data", { recursive: true });
   const local = new PGlite(".data/pg");
-  const { rows } = await local.query<{ t: string | null }>("select to_regclass('workspaces') t");
-  if (!rows[0]?.t) await local.exec(readFileSync("db/migrations/0001_init.sql", "utf8"));
+  await local.exec("create table if not exists _migrations (name text primary key)");
+  const applied = await local.query<{ name: string }>("select name from _migrations");
+  const done = new Set(applied.rows.map((r) => r.name));
+  const existing = await local.query<{ t: string | null }>("select to_regclass('workspaces') t");
+  if (existing.rows[0]?.t) done.add("0001_init.sql");
+  for (const name of readdirSync("db/migrations").sort()) {
+    if (done.has(name)) continue;
+    await local.exec(readFileSync(`db/migrations/${name}`, "utf8"));
+    await local.query("insert into _migrations (name) values ($1)", [name]);
+  }
   return async (text, params = []) =>
     (await local.query<Record<string, unknown>>(text, params)).rows;
 }

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { useWorkspace, type Item } from "~/components/workspace";
@@ -34,8 +35,9 @@ function Modal({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Actions({ item }: { item: Item }) {
-  const { busy, respond } = useWorkspace();
+  const { busy, respond, account } = useWorkspace();
   if (item.response === "done") return <span className="pill">Done</span>;
+  if (!account?.canEdit) return null;
   return (
     <div className="actions">
       {item.owner !== "Unassigned" && !item.response && (
@@ -52,6 +54,27 @@ function Actions({ item }: { item: Item }) {
         Mark done
       </button>
     </div>
+  );
+}
+
+function Locked() {
+  const { account, setDialog } = useWorkspace();
+  return (
+    <Modal title="Subscribe to add obligations">
+      <p className="muted">You can look around. Adding and updating items needs a subscription.</p>
+      <p>
+        <Link to="/subscription" className="more" onClick={() => setDialog(null)}>
+          View subscription ↗
+        </Link>
+      </p>
+      {!account?.email && (
+        <p>
+          <Link to="/account" className="more" onClick={() => setDialog(null)}>
+            Already subscribed? Sign in ↗
+          </Link>
+        </p>
+      )}
+    </Modal>
   );
 }
 
@@ -137,9 +160,10 @@ function AddForm({ date: initial }: { date?: string }) {
 }
 
 export function Dialogs() {
-  const { dialog, items, open, responses, saveError } = useWorkspace();
+  const { dialog, items, open, responses, saveError, account } = useWorkspace();
   if (!dialog) return null;
-  if (dialog.kind === "add") return <AddForm date={dialog.date} />;
+  if (dialog.kind === "add")
+    return account && !account.canEdit ? <Locked /> : <AddForm date={dialog.date} />;
 
   if (dialog.kind === "item") {
     const item = items.find((i) => i.id === dialog.id);

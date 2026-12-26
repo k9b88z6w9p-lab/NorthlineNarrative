@@ -3,8 +3,16 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import { daysUntil, fromISO, type Category, type Obligation } from "~/lib/demo";
 import type { Response } from "~/lib/engine";
-import { clearAll, createItem, getItems, respondToItem } from "~/server/api";
-import type { NewItem, Row } from "~/server/store";
+import {
+  authenticate,
+  clearAll,
+  createItem,
+  getState,
+  respondToItem,
+  signOut,
+  type State,
+} from "~/server/api";
+import type { NewItem } from "~/server/store";
 
 export type Item = Obligation & { due: string; response: Response | null };
 
@@ -16,16 +24,17 @@ export type Dialog =
   | null;
 
 function useStore() {
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [state, setState] = useState<State | null>(null);
+  const rows = state?.rows ?? null;
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
 
   /** Every change goes to the database first; the screen shows what was saved. */
-  async function sync(request: () => Promise<Row[]>): Promise<boolean> {
+  async function sync(request: () => Promise<State>): Promise<boolean> {
     setBusy(true);
     try {
-      setRows(await request());
+      setState(await request());
       setSaveError(null);
       return true;
     } catch {
@@ -37,7 +46,7 @@ function useStore() {
   }
 
   useEffect(() => {
-    void sync(() => getItems());
+    void sync(() => getState());
   }, []);
 
   const items: Item[] = (rows ?? []).map((r) => ({
@@ -57,6 +66,23 @@ function useStore() {
 
   return {
     ready: rows !== null,
+    account: state?.account ?? null,
+    /** Returns a message when sign-in fails, otherwise null. */
+    signIn: async (mode: "signin" | "signup", email: string, password: string) => {
+      try {
+        const result = await authenticate({ data: { mode, email, password } });
+        if ("error" in result) return result.error;
+        setState(result.state);
+        return null;
+      } catch {
+        return "Something went wrong. Please try again.";
+      }
+    },
+    // A full reload so nothing from the account stays on screen.
+    signOut: async () => {
+      await signOut();
+      window.location.assign("/");
+    },
     busy,
     saveError,
     dialog,

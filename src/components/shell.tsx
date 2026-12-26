@@ -20,12 +20,14 @@ const TITLES: Record<string, string> = {
   "/calendar": "Obligation calendar",
   "/subscription": "Subscription",
   "/contact": "Contact & support",
+  "/account": "Account",
 };
 
 export function Shell({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const path = useLocation({ select: (l) => l.pathname });
-  const { items, responses, setDialog, saveError, dialog } = useWorkspace();
+  const { items, responses, setDialog, saveError, dialog, account } = useWorkspace();
+  const initials = account?.email?.slice(0, 2).toUpperCase() ?? "NN";
   const nudges = buildFeed(items, responses).filter((n) => n.state !== "done").length;
   const close = () => setMenu(false);
 
@@ -52,20 +54,27 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="promo">
-          <p className="kick">One plan. Full focus.</p>
-          <p className="num">
-            {PRICE} <small>/ month</small>
-          </p>
-          <p>
-            Your obligations are non-negotiable.
-            <br />
-            So is your commitment.
-          </p>
-          <Link to="/subscription" onClick={close}>
-            View subscription <span>↗</span>
-          </Link>
-        </div>
+        {/* Subscribers don't need to be sold the plan. */}
+        {account && !account.paidUntil && (
+          <div className="promo">
+            <p className="kick">One plan. Full focus.</p>
+            <p className="num">
+              {PRICE} <small>/ month</small>
+            </p>
+            <p>
+              Your obligations are non-negotiable.
+              <br />
+              So is your commitment.
+            </p>
+            <Link to="/subscription" onClick={close}>
+              View subscription <span>↗</span>
+            </Link>
+          </div>
+        )}
+        <Link to="/account" className="navlink" onClick={close}>
+          <Icon name="shield" />
+          {account?.email ? "My account" : "Sign in"}
+        </Link>
         <Link to="/contact" className="navlink" onClick={close}>
           <Icon name="help" />
           Contact &amp; support
@@ -97,9 +106,10 @@ export function Shell({ children }: { children: ReactNode }) {
             <Icon name="bell" />
             {nudges > 0 && <i />}
           </button>
-          <span className="chip">
-            <span>NN</span>My workspace
-          </span>
+          <Link to="/account" className="chip">
+            <span>{initials}</span>
+            {account?.email ? "My workspace" : "Sign in"}
+          </Link>
         </header>
         <main>
           {saveError && !dialog && (

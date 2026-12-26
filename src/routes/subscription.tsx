@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Icon } from "~/components/icons";
 import { PRICE } from "~/components/shell";
+import { useWorkspace } from "~/components/workspace";
+import { fmtLong, fromISO } from "~/lib/demo";
 
 export const Route = createFileRoute("/subscription")({
   component: Subscription,
@@ -15,6 +17,21 @@ const FEATURES = [
 ];
 
 function Subscription() {
+  const { account } = useWorkspace();
+  if (account?.paidUntil) {
+    return (
+      <div className="view">
+        <div>
+          <p className="eyebrow">Thank you</p>
+          <h1>Your subscription is active.</h1>
+          <p className="sub">Paid until {fmtLong(fromISO(account.paidUntil)!)}.</p>
+        </div>
+        <Link to="/contact" className="more">
+          Contact Northline ↗
+        </Link>
+      </div>
+    );
+  }
   return (
     <div className="view">
       <div>
@@ -28,7 +45,6 @@ function Subscription() {
         <section className="card main">
           <div className="planhead">
             <p className="eyebrow lime">Northline commitment</p>
-            <span className="pill">Preview</span>
           </div>
           <p className="price">
             {PRICE} <small>/ month</small>
@@ -42,22 +58,25 @@ function Subscription() {
               </li>
             ))}
           </ul>
-          <button type="button" className="btn wide" disabled>
-            <Icon name="card" />
-            Preview subscription active
-          </button>
-          <p className="small">
-            Demo checkout. No charge or recurring payment is created.
-            <br />
-            Real payment processing is not connected.
-          </p>
+          {account?.email ? (
+            <button type="button" className="btn wide" disabled>
+              <Icon name="card" />
+              Online payment coming soon
+            </button>
+          ) : (
+            <Link to="/account" className="btn wide">
+              <Icon name="card" />
+              Create your account
+            </Link>
+          )}
+          <p className="small">No payment is taken on this site yet.</p>
         </section>
         <section className="card">
           <Icon name="shield" />
           <h3>Your obligations come first.</h3>
           <p>
             No free tier. No plan selection. The service is offered exclusively at {PRICE} per month.
-            This preview lets you explore the obligation workflow before live billing is connected.
+            Online billing is being set up.
           </p>
           <hr />
           <p>Questions about your subscription?</p>

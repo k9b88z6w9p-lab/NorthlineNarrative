@@ -1,0 +1,44 @@
+/** Database side of accounts. Sign-in records live in Neon Auth's neon_auth schema. */
+import { openWorkspace, type Query } from "./store";
+
+export type User = { id: string; email: string };
+
+export async function userFromToken(q: Query, token: string | undefined): Promise<User | null> {
+  if (!token) return null;
+  const [row] = await q(
+    `select u.id::text as id, u.email from neon_auth.session s
+     join neon_auth."user" u on u.id = s."userId"
+     where s.token = $1 and s."expiresAt" > now() and not coalesce(u.banned, false)`,
+    [token]
+  );
+  return row ? { id: String(row.id), email: String(row.email) } : null;
+}
+
+export async function endSession(q: Query, token: string): Promise<void> {
+  await q("delete from neon_auth.session where token = $1", [token]);
+}
+
+/** The last day the account has paid for, or null if it has no current subscription. */
+export async function paidUntil(q: Query, userId: string): Promise<string | null> {
+  const [row] = await q(
+    `select to_char(paid_until, 'YYYY-MM-DD') as until from subscriptions
+     where user_id = $1 and paid_until >= current_date`,
+    [userId]
+  );
+  return row ? String(row.until) : null;
+}
+
+/** The account's own list. The first time, it takes over the list this browser already made. */
+export async function accountWorkspace(
+  q: Query,
+  userId: string,
+  browserId: string | undefined
+): Promise<string> {
+  const own = () => q("select id::text as id from workspaces where user_id = $1", [userId]);
+  const [existing] = await own();
+  if (existing) return String(existing.id);
+  const id = await openWorkspace(q, browserId);
+  await q("update workspaces set user_id = $1 where id = $2 and user_id is null", [userId, id]);
+  const [claimed] = await own();
+  return String(claimed.id);
+}

@@ -26,7 +26,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** Returns the caller's workspace, creating a fresh, empty one if the id is unknown. */
 export async function openWorkspace(q: Query, id: string | undefined): Promise<string> {
   if (id && UUID.test(id)) {
-    const found = await q("select 1 from workspaces where id = $1", [id]);
+    const found = await q("select 1 from workspaces where id = $1 and user_id is null", [id]);
     if (found.length) return id;
   }
   const fresh = crypto.randomUUID();
@@ -38,6 +38,7 @@ export async function openWorkspace(q: Query, id: string | undefined): Promise<s
 export async function localWorkspaceId(q: Query): Promise<string | undefined> {
   const [row] = await q(
     `select w.id from workspaces w left join obligations o on o.workspace_id = w.id
+     where w.user_id is null
      group by w.id order by max(o.created_at) desc nulls last, w.created_at limit 1`
   );
   return row?.id as string | undefined;
