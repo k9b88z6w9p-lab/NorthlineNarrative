@@ -51,6 +51,7 @@ function Subscription() {
           </p>
           <p>A constant subscription fee. A clear line of accountability.</p>
           <p>Payment is due on the 1st of each month, with 3 days’ grace.</p>
+          <p>Joining mid-month? You pay only for the days left in that month, including the day you join.</p>
           <ul className="ticks">
             {FEATURES.map((f) => (
               <li key={f}>
