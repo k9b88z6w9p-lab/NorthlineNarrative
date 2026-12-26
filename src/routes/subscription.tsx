@@ -9,6 +9,9 @@ export const Route = createFileRoute("/subscription")({
   component: Subscription,
 });
 
+// Yoco's reusable Payment Page. It does not renew by itself; payments are activated by hand.
+const PAY_URL = "https://pay.yoco.com/northline-narrative-online?amount=3000.00";
+
 const FEATURES = [
   "A dedicated work and business obligation calendar",
   "Escalating deadline nudges inside your workspace",
@@ -26,6 +29,11 @@ function Subscription() {
           <h1>Your subscription is active.</h1>
           <p className="sub">Paid up to {fmtLong(fromISO(account.paidUntil)!)}.</p>
         </div>
+        <p>
+          <a className="more" href={PAY_URL} target="_blank" rel="noopener noreferrer">
+            Pay next month with Yoco ↗
+          </a>
+        </p>
         <Link to="/contact" className="more">
           Contact Northline ↗
         </Link>
@@ -61,24 +69,28 @@ function Subscription() {
             ))}
           </ul>
           {account?.email ? (
-            <button type="button" className="btn wide" disabled>
+            <a className="btn wide" href={PAY_URL} target="_blank" rel="noopener noreferrer">
               <Icon name="card" />
-              Online payment coming soon
-            </button>
+              Pay {PRICE} with Yoco
+            </a>
           ) : (
             <Link to="/account" className="btn wide">
               <Icon name="card" />
               Create your account
             </Link>
           )}
-          <p className="small">No payment is taken on this site yet.</p>
+          <p className="small">
+            {account?.email
+              ? `On Yoco, enter ${account.email} as your email. We activate your account after confirming the payment. Yoco does not charge you automatically, so pay again each month.`
+              : "Create your account first, then pay with the same email."}
+          </p>
         </section>
         <section className="card">
           <Icon name="shield" />
           <h3>Your obligations come first.</h3>
           <p>
             No free tier. No plan selection. The service is offered exclusively at {PRICE} per month.
-            Online billing is being set up.
+            Payments are made through Yoco.
           </p>
           <hr />
           <p>Questions about your subscription?</p>
