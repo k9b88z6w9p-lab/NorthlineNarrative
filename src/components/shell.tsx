@@ -1,0 +1,116 @@
+import { Link, useLocation } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+
+import { Dialogs } from "~/components/dialogs";
+import { Icon } from "~/components/icons";
+import { useWorkspace } from "~/components/workspace";
+import { today } from "~/lib/demo";
+import { buildFeed } from "~/lib/engine";
+
+export const PRICE = "R3000";
+
+const NAV = [
+  { to: "/", label: "Overview", icon: "grid" },
+  { to: "/calendar", label: "Obligation calendar", icon: "cal" },
+  { to: "/subscription", label: "Subscription", icon: "card" },
+] as const;
+
+const TITLES: Record<string, string> = {
+  "/": "Overview",
+  "/calendar": "Obligation calendar",
+  "/subscription": "Subscription",
+  "/contact": "Contact & support",
+};
+
+export function Shell({ children }: { children: ReactNode }) {
+  const [menu, setMenu] = useState(false);
+  const path = useLocation({ select: (l) => l.pathname });
+  const { items, responses, setDialog, saveError, dialog } = useWorkspace();
+  const nudges = buildFeed(items, responses).filter((n) => n.state !== "done").length;
+  const close = () => setMenu(false);
+
+  return (
+    <div>
+      <aside className={menu ? "side open" : "side"}>
+        <Link to="/" className="brand" onClick={close}>
+          <span className="logo">
+            <Icon name="mount" />
+          </span>
+          <span>
+            Northline
+            <br />
+            Narrative<small>Online</small>
+          </span>
+        </Link>
+        <p className="label">Your workspace</p>
+        <nav aria-label="Main">
+          {NAV.map((n) => (
+            <Link key={n.to} to={n.to} className="navlink" activeOptions={{ exact: true }} onClick={close}>
+              <Icon name={n.icon} />
+              {n.label}
+              <span className="arr">↗</span>
+            </Link>
+          ))}
+        </nav>
+        <div className="promo">
+          <p className="kick">One plan. Full focus.</p>
+          <p className="num">
+            {PRICE} <small>/ month</small>
+          </p>
+          <p>
+            Your obligations are non-negotiable.
+            <br />
+            So is your commitment.
+          </p>
+          <Link to="/subscription" onClick={close}>
+            View subscription <span>↗</span>
+          </Link>
+        </div>
+        <Link to="/contact" className="navlink" onClick={close}>
+          <Icon name="help" />
+          Contact &amp; support
+        </Link>
+        <p className="copy">© {today().getFullYear()} Northline Narrative Online</p>
+      </aside>
+      {menu && <button type="button" className="scrim" aria-label="Close the menu" onClick={close} />}
+      <div className="wrap">
+        <header className="top">
+          <button
+            type="button"
+            className="menu"
+            aria-label="Open the menu"
+            aria-expanded={menu}
+            onClick={() => setMenu(true)}
+          >
+            <Icon name="menu" />
+          </button>
+          <p className="crumb">
+            Workspace <span>/</span> <b>{TITLES[path] ?? "Page"}</b>
+          </p>
+          <p className="status">Personal workspace</p>
+          <button
+            type="button"
+            className="bell"
+            aria-label={`Nudges: ${nudges} active`}
+            onClick={() => setDialog({ kind: "feed" })}
+          >
+            <Icon name="bell" />
+            {nudges > 0 && <i />}
+          </button>
+          <span className="chip">
+            <span>NN</span>My workspace
+          </span>
+        </header>
+        <main>
+          {saveError && !dialog && (
+            <p role="alert" className="error banner">
+              {saveError}
+            </p>
+          )}
+          {children}
+        </main>
+      </div>
+      <Dialogs />
+    </div>
+  );
+}

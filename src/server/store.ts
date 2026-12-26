@@ -1,0 +1,98 @@
+/** All database access. Every statement is scoped to one workspace. */
+import { CATEGORIES, daysUntil, fromISO, toISO } from "~/lib/demo";
+import type { Response } from "~/lib/engine";
+
+export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
+
+export type Row = {
+  id: string;
+  title: string;
+  party: string;
+  category: string;
+  owner: string;
+  due: string;
+  detail: string;
+  amount: string | null;
+  reference: string | null;
+  response: Response | null;
+};
+
+export type NewItem = { title: string; category: string; owner: string; due: string };
+
+export const MAX_ITEMS = 500;
+export const MAX_DAYS_AHEAD = 366;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Returns the caller's workspace, creating a fresh, empty one if the id is unknown. */
+export async function openWorkspace(q: Query, id: string | undefined): Promise<string> {
+  if (id && UUID.test(id)) {
+    const found = await q("select 1 from workspaces where id = $1", [id]);
+    if (found.length) return id;
+  }
+  const fresh = crypto.randomUUID();
+  await q("insert into workspaces (id) values ($1)", [fresh]);
+  return fresh;
+}
+
+/** The one list of a single-user local copy, so it follows the folder to any computer or browser. */
+export async function localWorkspaceId(q: Query): Promise<string | undefined> {
+  const [row] = await q(
+    `select w.id from workspaces w left join obligations o on o.workspace_id = w.id
+     group by w.id order by max(o.created_at) desc nulls last, w.created_at limit 1`
+  );
+  return row?.id as string | undefined;
+}
+
+export async function listItems(q: Query, ws: string): Promise<Row[]> {
+  return (await q(
+    `select id, title, party, category, owner, to_char(due_date, 'YYYY-MM-DD') as due,
+       detail, amount, reference,
+       case when done_at is not null then 'done'
+            when acknowledged_at is not null then 'acknowledged' end as response
+     from obligations where workspace_id = $1 order by due_date, created_at`,
+    [ws]
+  )) as Row[];
+}
+
+export async function addItem(q: Query, ws: string, input: NewItem): Promise<void> {
+  const title = String(input.title ?? "").trim();
+  const owner = String(input.owner ?? "").trim() || "Unassigned";
+  if (title.length < 3 || title.length > 80) throw new Error("Use a name of 3 to 80 characters.");
+  if (owner.length > 60) throw new Error("Use an owner name of up to 60 characters.");
+  if (!(CATEGORIES as readonly string[]).includes(input.category))
+    throw new Error("Pick a stream.");
+  const due = fromISO(String(input.due));
+  // The round trip rejects impossible dates such as 31 February.
+  if (!due || toISO(due) !== input.due) throw new Error("Pick a due date.");
+  const days = daysUntil(due);
+  if (days < 0 || days > MAX_DAYS_AHEAD) throw new Error("Pick a date within the next year.");
+  const [count] = await q("select count(*)::int as n from obligations where workspace_id = $1", [ws]);
+  if (Number(count.n) >= MAX_ITEMS) throw new Error("This workspace is full.");
+  await q(
+    `insert into obligations (id, workspace_id, title, category, owner, due_date)
+     values ($1, $2, $3, $4, $5, $6)`,
+    [crypto.randomUUID(), ws, title, input.category, owner, input.due]
+  );
+}
+
+export async function respond(q: Query, ws: string, id: string, response: Response): Promise<void> {
+  if (!UUID.test(id)) throw new Error("Unknown item.");
+  if (response === "done") {
+    await q(
+      "update obligations set done_at = coalesce(done_at, now()) where id = $1 and workspace_id = $2",
+      [id, ws]
+    );
+  } else if (response === "acknowledged") {
+    await q(
+      `update obligations set acknowledged_at = coalesce(acknowledged_at, now())
+       where id = $1 and workspace_id = $2 and done_at is null and owner <> 'Unassigned'`,
+      [id, ws]
+    );
+  } else {
+    throw new Error("Unknown response.");
+  }
+}
+
+export async function clearItems(q: Query, ws: string): Promise<void> {
+  await q("delete from obligations where workspace_id = $1", [ws]);
+}
