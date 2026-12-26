@@ -1,0 +1,60 @@
+/** Which subscribers need a reminder email today, and what it says. The Google script sends them. */
+import type { Query } from "./store";
+
+const TODAY = "(now() at time zone 'Africa/Johannesburg')::date";
+// Days before the due date; negative means overdue. They bunch up as the date gets close.
+const SEND_ON = [30, 14, 7, 5, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6, -7];
+
+export type Reminder = { userId: string; to: string; subject: string; body: string };
+
+const when = (days: number) =>
+  days === 0
+    ? "due today"
+    : days === 1
+      ? "due tomorrow"
+      : days > 0
+        ? `due in ${days} days`
+        : `${-days} ${days === -1 ? "day" : "days"} overdue`;
+
+export async function dueReminders(q: Query): Promise<Reminder[]> {
+  // Paying accounts only, including the grace period.
+  const rows = await q(
+    `select u.id::text as user_id, u.email, o.title, o.owner,
+       to_char(o.due_date, 'DD Mon YYYY') as due, o.due_date - ${TODAY} as days
+     from subscriptions s
+     join neon_auth."user" u on u.id = s.user_id
+     join workspaces w on w.user_id = s.user_id
+     join obligations o on o.workspace_id = w.id
+     where s.reminders and s.paid_until + 4 >= ${TODAY} and o.done_at is null
+       and not exists (select 1 from reminder_log l where l.user_id = s.user_id and l.sent_on = ${TODAY})
+     order by u.email, o.due_date`
+  );
+  const byUser = new Map<string, typeof rows>();
+  for (const row of rows) {
+    if (!SEND_ON.includes(Number(row.days))) continue;
+    const id = String(row.user_id);
+    byUser.set(id, [...(byUser.get(id) ?? []), row]);
+  }
+  return [...byUser].map(([userId, items]) => ({
+    userId,
+    to: String(items[0].email),
+    subject:
+      items.length === 1
+        ? `${items[0].title} is ${when(Number(items[0].days))}`
+        : `${items.length} obligations need your attention`,
+    body: [
+      "Here is what needs your attention:",
+      "",
+      ...items.map((i) => `- ${i.title}: ${when(Number(i.days))} (${i.due}), owner: ${i.owner}`),
+      "",
+      "Mark items done at https://northline-narrative-online.onrender.com/calendar",
+      "",
+      "Northline Narrative. Reply to this email if you want reminders stopped.",
+    ].join("\n"),
+  }));
+}
+
+export async function markSent(q: Query, userIds: string[]): Promise<void> {
+  for (const id of userIds)
+    await q(`insert into reminder_log (user_id, sent_on) values ($1, ${TODAY}) on conflict do nothing`, [id]);
+}

@@ -26,6 +26,7 @@ export type Account = {
   /** False only when the paywall is on and this visitor has not paid. */
   canEdit: boolean;
   signInAvailable: boolean;
+  emailReminders: boolean;
 };
 export type State = { rows: Row[]; account: Account };
 
@@ -67,6 +68,7 @@ async function inWorkspace(
       paidUntil: until,
       canEdit,
       signInAvailable: Boolean(process.env.NEON_AUTH_URL),
+      emailReminders: process.env.EMAIL_REMINDERS === "on",
     },
   };
 }

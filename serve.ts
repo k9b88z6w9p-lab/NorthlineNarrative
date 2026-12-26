@@ -8,6 +8,8 @@
 // runs as the same user (root, or the one unprivileged user of an untrusted
 // box), so the takeover needs no sudo, and an untrusted box has none.
 import handler from "./dist/server/server.js";
+import { database } from "./src/server/db";
+import { dueReminders, markSent } from "./src/server/reminders";
 
 // Pinned, NOT read from the environment. The published preview URL
 // (<label>.<PUBLIC_SITE_DOMAIN>) is reverse-proxied to 0.0.0.0:3000 inside the
@@ -37,6 +39,22 @@ const freePort =
 
 // Free the port, then bind. Bun.serve throws EADDRINUSE synchronously when another
 // publish grabbed the port in the gap between freeing and binding.
+// Called by the Google script in scripts/gmail-reminders.gs.
+const reminders = async (req: Request): Promise<Response> => {
+  const key = process.env.REMINDER_KEY;
+  if (req.method !== "POST" || !key || req.headers.get("x-reminder-key") !== key)
+    return new Response("Not found", { status: 404 });
+  try {
+    const q = await database();
+    const { sent } = (await req.json().catch(() => ({}))) as { sent?: string[] };
+    if (sent) await markSent(q, sent);
+    return Response.json({ emails: sent ? [] : await dueReminders(q) });
+  } catch (error) {
+    console.error("[reminders]", error);
+    return new Response("Reminder check failed", { status: 500 });
+  }
+};
+
 const takeOverPort = async (): Promise<void> => {
   await Bun.$`sh -c ${freePort}`.quiet().nothrow();
   Bun.serve({
@@ -45,6 +63,7 @@ const takeOverPort = async (): Promise<void> => {
     idleTimeout: IDLE_TIMEOUT,
     async fetch(req) {
       const { pathname } = new URL(req.url);
+      if (pathname === "/cron/reminders") return reminders(req);
       if (pathname !== "/") {
         const file = Bun.file(CLIENT_DIR + pathname);
         if (await file.exists()) return new Response(file);

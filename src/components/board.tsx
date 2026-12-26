@@ -125,7 +125,7 @@ function Horizon() {
 }
 
 export function Board() {
-  const { setDialog } = useWorkspace();
+  const { setDialog, account } = useWorkspace();
   return (
     <div className="split">
       <Calendar />
@@ -141,9 +141,13 @@ export function Board() {
             <button type="button" className="link" onClick={() => setDialog({ kind: "feed" })}>
               ● In-site nudges active
             </button>
-            <button type="button" className="link plain" onClick={() => setDialog({ kind: "email" })}>
-              Email preview
-            </button>
+            {account?.emailReminders ? (
+              <span>Email reminders for subscribers</span>
+            ) : (
+              <button type="button" className="link plain" onClick={() => setDialog({ kind: "email" })}>
+                Email preview
+              </button>
+            )}
           </div>
         </section>
       </aside>

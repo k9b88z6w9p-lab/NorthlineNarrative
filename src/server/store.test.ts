@@ -5,11 +5,12 @@ import { readFileSync } from "node:fs";
 import { addDays, toISO, today } from "~/lib/demo";
 
 import { accountWorkspace, endSession, paidUntil, userFromToken } from "./account";
+import { dueReminders, markSent } from "./reminders";
 import { addItem, clearItems, listItems, openWorkspace, respond, type Query } from "./store";
 
 async function fresh(): Promise<Query> {
   const db = new PGlite();
-  for (const name of ["0001_init.sql", "0002_accounts.sql"])
+  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql"])
     await db.exec(readFileSync(`db/migrations/${name}`, "utf8"));
   await db.exec(`create schema neon_auth;
     create table neon_auth."user" (id uuid primary key, email text, banned boolean);
@@ -78,4 +79,26 @@ test("accounts keep their own list and only current payments count", async () =>
 
   await endSession(q, "live");
   expect(await userFromToken(q, "live")).toBeNull();
+});
+
+test("reminders go once a day, to paying accounts, about open items on reminder days", async () => {
+  const q = await fresh();
+  const id = crypto.randomUUID();
+  await q(`insert into neon_auth."user" values ($1, 'a@b.co', false)`, [id]);
+  const ws = await accountWorkspace(q, id, undefined);
+  const day = "(now() at time zone 'Africa/Johannesburg')::date";
+  for (const [title, days] of [["Tomorrow", 1], ["Far off", 20]] as const)
+    await q(
+      `insert into obligations (id, workspace_id, title, category, owner, due_date)
+       values ($1, $2, $3, 'Tax', 'Lee', ${day} + ${days})`,
+      [crypto.randomUUID(), ws, title]
+    );
+  expect(await dueReminders(q)).toHaveLength(0); // not paying
+  await q(`insert into subscriptions (user_id, paid_until) values ($1, ${day} + 10)`, [id]);
+  const [mail] = await dueReminders(q);
+  expect(mail.to).toBe("a@b.co");
+  expect(mail.subject).toBe("Tomorrow is due tomorrow");
+  expect(mail.body).not.toContain("Far off");
+  await markSent(q, [mail.userId]);
+  expect(await dueReminders(q)).toHaveLength(0);
 });

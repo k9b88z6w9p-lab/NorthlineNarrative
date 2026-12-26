@@ -15,7 +15,6 @@ const PAY_URL = "https://pay.yoco.com/northline-narrative-online?amount=3000.00"
 const FEATURES = [
   "A dedicated work and business obligation calendar",
   "Escalating deadline nudges inside your workspace",
-  "Email obligation nudges (simulated preview)",
   "Obligation tracking and completion history",
 ];
 
@@ -61,7 +60,7 @@ function Subscription() {
           <p>You pay monthly on the date you join.</p>
           <p>Join on the 29th to 31st and your date becomes the 28th. You have 3 days’ grace.</p>
           <ul className="ticks">
-            {FEATURES.map((f) => (
+            {[...FEATURES, ...(account?.emailReminders ? ["Email reminders as due dates get closer"] : [])].map((f) => (
               <li key={f}>
                 <Icon name="tick" />
                 {f}
