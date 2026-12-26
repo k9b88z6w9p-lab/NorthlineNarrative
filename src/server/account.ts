@@ -18,12 +18,16 @@ export async function endSession(q: Query, token: string): Promise<void> {
   await q("delete from neon_auth.session where token = $1", [token]);
 }
 
-/** The last day the account has paid for, or null if it has no current subscription. */
+// Paid to the end of a month, payment due on the 1st, then 3 more days: access ends after the 4th.
+const GRACE_DAYS = 4;
+
+/** The last day the account has paid for, or null once that and the grace period have passed. */
 export async function paidUntil(q: Query, userId: string): Promise<string | null> {
   const [row] = await q(
     `select to_char(paid_until, 'YYYY-MM-DD') as until from subscriptions
-     where user_id = $1 and paid_until >= current_date`,
-    [userId]
+     where user_id = $1
+       and paid_until + $2::int >= (now() at time zone 'Africa/Johannesburg')::date`,
+    [userId, GRACE_DAYS]
   );
   return row ? String(row.until) : null;
 }

@@ -24,7 +24,7 @@ function Subscription() {
         <div>
           <p className="eyebrow">Thank you</p>
           <h1>Your subscription is active.</h1>
-          <p className="sub">Paid until {fmtLong(fromISO(account.paidUntil)!)}.</p>
+          <p className="sub">Paid up to {fmtLong(fromISO(account.paidUntil)!)}.</p>
         </div>
         <Link to="/contact" className="more">
           Contact Northline ↗
@@ -50,7 +50,7 @@ function Subscription() {
             {PRICE} <small>/ month</small>
           </p>
           <p>A constant subscription fee. A clear line of accountability.</p>
-          <p>Payment is due at the beginning of each month.</p>
+          <p>Payment is due on the 1st of each month, with 3 days’ grace.</p>
           <ul className="ticks">
             {FEATURES.map((f) => (
               <li key={f}>

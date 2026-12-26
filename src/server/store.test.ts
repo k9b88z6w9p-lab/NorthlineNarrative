@@ -68,8 +68,11 @@ test("accounts keep their own list and only current payments count", async () =>
   expect(await accountWorkspace(q, crypto.randomUUID(), browser)).not.toBe(browser);
 
   expect(await paidUntil(q, id)).toBeNull();
-  await q("insert into subscriptions (user_id, paid_until) values ($1, current_date - 1)", [id]);
-  expect(await paidUntil(q, id)).toBeNull();
+  const day = "(now() at time zone 'Africa/Johannesburg')::date";
+  await q(`insert into subscriptions (user_id, paid_until) values ($1, ${day} - 5)`, [id]);
+  expect(await paidUntil(q, id)).toBeNull(); // grace has run out
+  await q(`update subscriptions set paid_until = ${day} - 4 where user_id = $1`, [id]);
+  expect(await paidUntil(q, id)).not.toBeNull(); // last day of grace
   await q("update subscriptions set paid_until = current_date + 30 where user_id = $1", [id]);
   expect(await paidUntil(q, id)).not.toBeNull();
 

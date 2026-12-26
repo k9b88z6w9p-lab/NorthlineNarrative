@@ -42,7 +42,7 @@ function AccountPage() {
             </p>
             <p className="muted">
               {account.paidUntil
-                ? `Subscription active until ${fmtLong(fromISO(account.paidUntil)!)}.`
+                ? `Subscription paid up to ${fmtLong(fromISO(account.paidUntil)!)}.`
                 : "No active subscription."}
             </p>
             {!account.paidUntil && (
