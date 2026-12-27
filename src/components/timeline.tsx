@@ -18,7 +18,7 @@ export function DayBadge({ days, size = "md" }: { days: number; size?: "sm" | "m
       <span className={`${big} font-semibold tabular-nums leading-none ${meta.text}`}>
         {Math.abs(days)}
       </span>
-      <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.08em] text-white/40">
+      <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.08em] text-white/70">
         {days < 0 ? "over" : days === 0 ? "today" : days === 1 ? "day" : "days"}
       </span>
     </div>
@@ -53,7 +53,7 @@ export function OwnerAvatar({ owner, size = 26 }: { owner: string; size?: number
           .slice(0, 2);
   const tone =
     owner === "Unassigned"
-      ? "bg-white/5 text-white/40 ring-white/10"
+      ? "bg-white/5 text-white/70 ring-white/10"
       : AVATAR_TONES[owner.length % AVATAR_TONES.length];
   return (
     <span
@@ -128,7 +128,7 @@ export function TimelineRail({
                 className={`pointer-events-none absolute bottom-full z-20 mb-1 hidden w-max max-w-[220px] rounded-lg border border-white/10 bg-[#12151D] px-2.5 py-1.5 text-left text-[11px] leading-snug text-white/80 shadow-xl shadow-black/60 group-hover:block ${align}`}
               >
                 <span className="block font-medium text-white">{o.title}</span>
-                <span className="block text-white/45">
+                <span className="block text-white/70">
                   {fmtShort(addDays(today(), o.days))} · {o.days < 0 ? `${-o.days} days overdue` : `${o.days} days`} · {o.owner}
                 </span>
               </span>
@@ -137,7 +137,7 @@ export function TimelineRail({
         })}
       </div>
 
-      <div className="relative mt-1 h-4 text-[10px] font-medium uppercase tracking-[0.1em] text-white/35">
+      <div className="relative mt-1 h-4 text-[10px] font-medium uppercase tracking-[0.1em] text-white/70">
         {ticks.map((d) => {
           const pos = (d / WINDOW_DAYS) * 100;
           return (
@@ -167,14 +167,14 @@ export function RailLegend({ items }: { items: Obligation[] }) {
   }, {});
   const order = ["overdue", "week", "month", "later"] as const;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-white/45">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-white/70">
       {order
         .filter((k) => counts[k])
         .map((k) => (
           <span key={k} className="inline-flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full ${URGENCY_META[k].dot}`} />
             {URGENCY_META[k].label}
-            <span className="tabular-nums text-white/30">{counts[k]}</span>
+            <span className="tabular-nums text-white/70">{counts[k]}</span>
           </span>
         ))}
     </div>

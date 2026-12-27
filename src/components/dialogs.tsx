@@ -12,7 +12,7 @@ import {
   toISO,
   type Category,
 } from "~/lib/demo";
-import { agentName, buildFeed, nudgeMessage, statusLabel } from "~/lib/engine";
+import { buildFeed, nudgeMessage, statusLabel } from "~/lib/engine";
 import { MAX_DAYS_AHEAD } from "~/server/store";
 
 function Modal({ title, children }: { title: string; children: ReactNode }) {
@@ -187,7 +187,7 @@ export function Dialogs() {
         {feed.length === 0 && <p className="muted">No nudges yet. They appear as dates get close.</p>}
         {feed.map(({ item, state }) => (
           <div key={item.id} className="nudgeline">
-            <strong>{agentName(item.category)}</strong>
+            <strong>{item.category} reminder</strong>
             <p>{state === "done" ? `“${item.title}” is done.` : nudgeMessage(item, state)}</p>
             <span className="pill">{statusLabel(item.owner, state)}</span>
             {state !== "done" && <Actions item={item as Item} />}

@@ -9,6 +9,7 @@ import {
   createItem,
   getState,
   respondToItem,
+  setReminders,
   signOut,
   type State,
 } from "~/server/api";
@@ -68,9 +69,14 @@ function useStore() {
     ready: rows !== null,
     account: state?.account ?? null,
     /** Returns a message when sign-in fails, otherwise null. */
-    signIn: async (mode: "signin" | "signup", email: string, password: string) => {
+    signIn: async (
+      mode: "signin" | "signup",
+      email: string,
+      password: string,
+      consent: { acceptTerms: boolean; reminders: boolean }
+    ) => {
       try {
-        const result = await authenticate({ data: { mode, email, password } });
+        const result = await authenticate({ data: { mode, email, password, ...consent } });
         if ("error" in result) return result.error;
         setState(result.state);
         return null;
@@ -83,6 +89,7 @@ function useStore() {
       await signOut();
       window.location.assign("/");
     },
+    setReminders: (on: boolean) => sync(() => setReminders({ data: { on } })),
     busy,
     saveError,
     dialog,

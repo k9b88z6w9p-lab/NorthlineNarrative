@@ -6,6 +6,7 @@ import { useWorkspace } from "~/components/workspace";
 import { fmtLong, fromISO } from "~/lib/demo";
 
 export const Route = createFileRoute("/subscription")({
+  head: () => ({ meta: [{ title: "Subscription — Northline Narrative" }] }),
   component: Subscription,
 });
 
@@ -43,9 +44,9 @@ function Subscription() {
     <div className="view">
       <div>
         <p className="eyebrow">A commitment to consistency</p>
-        <h1>One subscription. No alternatives.</h1>
+        <h1>One subscription. One price.</h1>
         <p className="sub">
-          Northline Narrative Online has one mandatory plan: {PRICE} every month.
+          Northline Narrative Online has one plan: {PRICE} every month.
         </p>
       </div>
       <div className="plan">
@@ -79,6 +80,9 @@ function Subscription() {
             </Link>
           )}
           <p className="small">
+            By paying you accept the <Link to="/terms">Terms</Link> and <Link to="/refunds">Refund policy</Link>.
+          </p>
+          <p className="small">
             {account?.email
               ? `On Yoco, enter ${account.email} as your email. We activate your account after confirming the payment. Yoco does not charge you automatically, so pay again each month.`
               : "Create your account first, then pay with the same email."}
@@ -86,10 +90,9 @@ function Subscription() {
         </section>
         <section className="card">
           <Icon name="shield" />
-          <h3>Your obligations come first.</h3>
+          <h2 className="h3">Your obligations come first.</h2>
           <p>
-            No free tier. No plan selection. The service is offered exclusively at {PRICE} per month.
-            Payments are made through Yoco.
+            One plan at {PRICE} per month, with no plan selection. Payments are made through Yoco.
           </p>
           <hr />
           <p>Questions about your subscription?</p>

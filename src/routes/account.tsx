@@ -5,11 +5,14 @@ import { useWorkspace } from "~/components/workspace";
 import { fmtLong, fromISO } from "~/lib/demo";
 
 export const Route = createFileRoute("/account")({
+  head: () => ({ meta: [{ title: "Account — Northline Narrative" }] }),
   component: AccountPage,
 });
 
 function AccountPage() {
-  const { account, signIn, signOut } = useWorkspace();
+  const { account, signIn, signOut, setReminders, busy: saving, saveError } = useWorkspace();
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [reminders, setOptIn] = useState(false);
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,7 +22,7 @@ function AccountPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError(await signIn(mode, email, password));
+    setError(await signIn(mode, email, password, { acceptTerms, reminders }));
     setPassword("");
     setBusy(false);
   }
@@ -50,6 +53,20 @@ function AccountPage() {
                 View subscription ↗
               </Link>
             )}
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={account.reminderConsent}
+                disabled={saving}
+                onChange={(e) => void setReminders(e.target.checked)}
+              />
+              Email me reminders about my due dates (paid accounts)
+            </label>
+            {saveError && (
+              <p role="alert" className="error">
+                {saveError}
+              </p>
+            )}
             <button type="button" className="ghost" onClick={() => void signOut()}>
               Sign out
             </button>
@@ -73,6 +90,22 @@ function AccountPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </label>
+            {mode === "signup" && (
+              <fieldset className="consent">
+                <legend className="sr-only">Your consent</legend>
+                <label className="check">
+                  <input type="checkbox" required checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
+                  <span>
+                    I am 18 or older, I accept the <Link to="/terms">Terms</Link> and I have read the{" "}
+                    <Link to="/privacy">Privacy policy</Link>.
+                  </span>
+                </label>
+                <label className="check">
+                  <input type="checkbox" checked={reminders} onChange={(e) => setOptIn(e.target.checked)} />
+                  <span>Optional: email me reminders about my due dates (paid accounts).</span>
+                </label>
+              </fieldset>
+            )}
             {error && (
               <p role="alert" className="error">
                 {error}

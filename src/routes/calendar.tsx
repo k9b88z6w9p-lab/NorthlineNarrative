@@ -6,6 +6,7 @@ import { useWorkspace } from "~/components/workspace";
 import { WINDOW_DAYS, fmtLong, fromISO } from "~/lib/demo";
 
 export const Route = createFileRoute("/calendar")({
+  head: () => ({ meta: [{ title: "Obligation calendar — Northline Narrative" }] }),
   component: CalendarPage,
 });
 

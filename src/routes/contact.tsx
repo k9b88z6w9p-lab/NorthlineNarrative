@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { BusinessDetails, LegalLinks } from "~/components/legal";
+
 import site from "../../site.json";
 
 export const Route = createFileRoute("/contact")({
+  head: () => ({ meta: [{ title: "Contact and support — Northline Narrative" }] }),
   component: Contact,
 });
 
@@ -28,6 +31,11 @@ function Contact() {
           </a>
         </p>
       </section>
+      <section className="card prose">
+        <h2>Business details</h2>
+        <BusinessDetails />
+      </section>
+      <LegalLinks label="Legal, end of page" />
     </div>
   );
 }

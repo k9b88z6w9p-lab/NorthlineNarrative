@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/inter/800.css";
 :root{--bg:#171b30;--side:#1e2440;--card:#2a3457;--line:#4d5a85;--ink:#f4f5fa;--mute:#c3c9dd;--lime:#e6ee9c;--dark:#1a1f36}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
@@ -24,7 +29,7 @@ nav a[aria-current]{background:rgb(230 238 156/.26);color:var(--lime)}
 .top{display:flex;align-items:center;gap:16px;height:74px;padding:0 36px;border-bottom:1px solid #343d63}
 .crumb{font-weight:500;color:var(--mute)}.crumb span{margin:0 8px;opacity:.5}.crumb b{color:var(--ink)}
 .status{margin-left:auto;font-size:12.5px;color:var(--mute)}.status:before{content:"● ";color:var(--lime)}
-.chip{display:flex;align-items:center;gap:10px;font-weight:600}.chip span{width:34px;height:34px;border-radius:50%;background:#6d7650;color:var(--lime);display:grid;place-items:center;font-size:11px;font-weight:800}
+.chip{display:flex;align-items:center;gap:10px;font-weight:600}.chip span{width:34px;height:34px;border-radius:50%;background:#4a5136;color:var(--lime);display:grid;place-items:center;font-size:11px;font-weight:800}
 .menu{display:none;background:none;border:0;color:var(--ink);padding:8px;cursor:pointer}
 main{max-width:1240px;margin:0 auto;padding:34px 36px 60px}
 .view{display:grid;gap:20px}.view>*{min-width:0}
@@ -102,7 +107,7 @@ button:disabled { cursor: default; }
 .day .num span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
 .day .num:hover:not(:disabled) span { background: rgb(255 255 255 / 0.14); }
 .day.out { background: rgb(10 14 32 / 0.3); }
-.day.out .num { color: #8a93b5; }
+.day.out .num { color: #b0b8d6; }
 .day.now { background: rgb(230 238 156 / 0.16); }
 .day.now .num span { background: #fff; color: var(--dark); }
 .event { border: 0; border-radius: 4px; padding: 2px 6px; font-size: 10.5px; font-weight: 700; color: var(--dark); text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -153,3 +158,25 @@ button:disabled { cursor: default; }
 .account { max-width: 440px; display: grid; gap: 14px; justify-items: start; }
 .account .form { width: 100%; }
 a.chip { text-decoration: none; color: inherit; }
+
+/* Accessibility and legal pages */
+.skip { position: absolute; left: -999px; z-index: 50; background: var(--lime); color: var(--dark); padding: 10px 16px; border-radius: 8px; font-weight: 700; }
+.skip:focus { left: 12px; top: 12px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.consent { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
+.form label.check, label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: 12.5px; }
+.form label.check input, label.check input { width: auto; margin-top: 3px; accent-color: var(--lime); }
+.check a, .small a, .prose a, .cookie a { text-decoration: underline; }
+.prose { display: grid; gap: 10px; max-width: 760px; }
+.prose h2 { margin-top: 10px; }
+.prose ul { list-style: disc; padding-left: 20px; }
+.details { margin: 0; display: grid; gap: 6px; }
+.details dt { font-size: 12px; color: var(--mute); }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--mute); padding: 0 8px; }
+.legal-links a { text-decoration: underline; padding: 3px 0; }
+.side .legal-links { margin-top: auto; padding-top: 14px; }
+.side .legal-links + .copy { margin-top: 8px; }
+.cookie { position: fixed; right: 16px; bottom: 16px; z-index: 40; max-width: 380px; margin-left: 16px; display: grid; gap: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); font-size: 12.5px; }
+.plan h2.h3 { font-size: 1.05rem; margin: 14px 0 10px; }

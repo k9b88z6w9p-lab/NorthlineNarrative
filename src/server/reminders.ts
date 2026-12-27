@@ -23,6 +23,7 @@ export async function dueReminders(q: Query): Promise<Reminder[]> {
        to_char(o.due_date, 'DD Mon YYYY') as due, o.due_date - ${TODAY} as days
      from subscriptions s
      join neon_auth."user" u on u.id = s.user_id
+     join consents c on c.user_id = s.user_id and c.email_reminders
      join workspaces w on w.user_id = s.user_id
      join obligations o on o.workspace_id = w.id
      where s.reminders and s.paid_until + 4 >= ${TODAY} and o.done_at is null
@@ -49,7 +50,10 @@ export async function dueReminders(q: Query): Promise<Reminder[]> {
       "",
       "Mark items done at https://northline-narrative-online.onrender.com/calendar",
       "",
-      "Northline Narrative. Reply to this email if you want reminders stopped.",
+      "You asked for these emails. To stop them, untick reminders at",
+      "https://northline-narrative-online.onrender.com/account or reply to this email.",
+      "",
+      "Northline Narrative",
     ].join("\n"),
   }));
 }

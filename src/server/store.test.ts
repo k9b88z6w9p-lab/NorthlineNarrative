@@ -4,13 +4,13 @@ import { readFileSync } from "node:fs";
 
 import { addDays, toISO, today } from "~/lib/demo";
 
-import { accountWorkspace, endSession, paidUntil, userFromToken } from "./account";
+import { recordTerms, setReminderConsent, accountWorkspace, endSession, paidUntil, userFromToken } from "./account";
 import { dueReminders, markSent } from "./reminders";
 import { addItem, clearItems, listItems, openWorkspace, respond, type Query } from "./store";
 
 async function fresh(): Promise<Query> {
   const db = new PGlite();
-  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql"])
+  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql"])
     await db.exec(readFileSync(`db/migrations/${name}`, "utf8"));
   await db.exec(`create schema neon_auth;
     create table neon_auth."user" (id uuid primary key, email text, banned boolean);
@@ -95,6 +95,9 @@ test("reminders go once a day, to paying accounts, about open items on reminder 
     );
   expect(await dueReminders(q)).toHaveLength(0); // not paying
   await q(`insert into subscriptions (user_id, paid_until) values ($1, ${day} + 10)`, [id]);
+  expect(await dueReminders(q)).toHaveLength(0); // paying, but has not asked for emails
+  await recordTerms(q, id, true);
+  await setReminderConsent(q, id, true);
   const [mail] = await dueReminders(q);
   expect(mail.to).toBe("a@b.co");
   expect(mail.subject).toBe("Tomorrow is due tomorrow");

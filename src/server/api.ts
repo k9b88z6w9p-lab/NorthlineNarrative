@@ -3,7 +3,15 @@ import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server
 
 import type { Response } from "~/lib/engine";
 
-import { accountWorkspace, endSession, paidUntil, userFromToken } from "./account";
+import {
+  accountWorkspace,
+  endSession,
+  paidUntil,
+  recordTerms,
+  setReminderConsent,
+  userFromToken,
+  wantsReminders,
+} from "./account";
 import { database } from "./db";
 import {
   addItem,
@@ -27,6 +35,7 @@ export type Account = {
   canEdit: boolean;
   signInAvailable: boolean;
   emailReminders: boolean;
+  reminderConsent: boolean;
 };
 export type State = { rows: Row[]; account: Account };
 
@@ -69,6 +78,7 @@ async function inWorkspace(
       canEdit,
       signInAvailable: Boolean(process.env.NEON_AUTH_URL),
       emailReminders: process.env.EMAIL_REMINDERS === "on",
+      reminderConsent: user ? await wantsReminders(q, user.id) : false,
     },
   };
 }
@@ -87,7 +97,13 @@ export const respondToItem = createServerFn({ method: "POST" })
 
 export const clearAll = createServerFn({ method: "POST" }).handler(() => inWorkspace(clearItems));
 
-type Credentials = { mode: "signin" | "signup"; email: string; password: string };
+type Credentials = {
+  mode: "signin" | "signup";
+  email: string;
+  password: string;
+  acceptTerms?: boolean;
+  reminders?: boolean;
+};
 
 /** Returns the new state, or a message to show under the form. */
 export const authenticate = createServerFn({ method: "POST" })
@@ -102,6 +118,8 @@ export const authenticate = createServerFn({ method: "POST" })
     if (password.length < 8 || password.length > 128)
       return { error: "Use a password of at least 8 characters." };
     const signup = data.mode === "signup";
+    if (signup && data.acceptTerms !== true)
+      return { error: "Please accept the terms and privacy policy to create an account." };
     const reply = await fetch(`${base}/${signup ? "sign-up" : "sign-in"}/email`, {
       method: "POST",
       headers: {
@@ -130,7 +148,21 @@ export const authenticate = createServerFn({ method: "POST" })
       };
     }
     setCookie(SESSION, body.token, cookie(60 * 60 * 24 * 7));
+    if (signup) {
+      const q = await database();
+      const user = await userFromToken(q, body.token);
+      if (user) await recordTerms(q, user.id, data.reminders === true);
+    }
     return { state: await inWorkspace(undefined, { token: body.token }) };
+  });
+
+export const setReminders = createServerFn({ method: "POST" })
+  .inputValidator((input: { on: boolean }) => input)
+  .handler(async ({ data }) => {
+    const q = await database();
+    const user = await userFromToken(q, getCookie(SESSION));
+    if (user) await setReminderConsent(q, user.id, data.on === true);
+    return inWorkspace();
   });
 
 export const signOut = createServerFn({ method: "POST" }).handler(async () => {

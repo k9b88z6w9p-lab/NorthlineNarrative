@@ -129,23 +129,23 @@ export function Board() {
   return (
     <div className="split">
       <Calendar />
-      <aside>
+      <aside aria-label="Nudges">
         <Horizon />
         <section className="card nudge">
           <h3>A nudge. Not a choice.</h3>
           <p>
-            Your obligations don’t wait. We bring approaching deadlines into focus, so nothing slips
-            through.
+            Your obligations don’t wait. We bring approaching deadlines into focus, to help you stay
+            ahead.
           </p>
           <div>
             <button type="button" className="link" onClick={() => setDialog({ kind: "feed" })}>
-              ● In-site nudges active
+              ● View in-site nudges
             </button>
             {account?.emailReminders ? (
               <span>Email reminders for subscribers</span>
             ) : (
               <button type="button" className="link plain" onClick={() => setDialog({ kind: "email" })}>
-                Email preview
+                Preview a reminder email
               </button>
             )}
           </div>

@@ -46,3 +46,28 @@ export async function accountWorkspace(
   const [claimed] = await own();
   return String(claimed.id);
 }
+
+export const TERMS_VERSION = "2026-12-27";
+
+export async function wantsReminders(q: Query, userId: string): Promise<boolean> {
+  const [row] = await q("select email_reminders from consents where user_id = $1", [userId]);
+  return row?.email_reminders === true;
+}
+
+export async function recordTerms(q: Query, userId: string, reminders: boolean): Promise<void> {
+  await q(
+    `insert into consents (user_id, terms_version, terms_accepted_at, email_reminders)
+     values ($1, $2, now(), $3)
+     on conflict (user_id) do update set terms_version = excluded.terms_version,
+       terms_accepted_at = now(), email_reminders = excluded.email_reminders, updated_at = now()`,
+    [userId, TERMS_VERSION, reminders]
+  );
+}
+
+export async function setReminderConsent(q: Query, userId: string, on: boolean): Promise<void> {
+  await q(
+    `insert into consents (user_id, email_reminders) values ($1, $2)
+     on conflict (user_id) do update set email_reminders = excluded.email_reminders, updated_at = now()`,
+    [userId, on]
+  );
+}

@@ -1,8 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
+import { CookieNotice } from "~/components/cookie-notice";
 import { Dialogs } from "~/components/dialogs";
 import { Icon } from "~/components/icons";
+import { LegalLinks } from "~/components/legal";
 import { useWorkspace } from "~/components/workspace";
 import { today } from "~/lib/demo";
 import { buildFeed } from "~/lib/engine";
@@ -21,6 +23,10 @@ const TITLES: Record<string, string> = {
   "/subscription": "Subscription",
   "/contact": "Contact & support",
   "/account": "Account",
+  "/privacy": "Privacy policy",
+  "/terms": "Terms",
+  "/refunds": "Refunds",
+  "/cookies": "Cookies",
 };
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -32,8 +38,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const close = () => setMenu(false);
 
   return (
-    <div>
-      <aside className={menu ? "side open" : "side"}>
+    <div onKeyDown={(e) => e.key === "Escape" && close()}>
+      <a className="skip" href="#content">
+        Skip to content
+      </a>
+      <aside aria-label="Sidebar" className={menu ? "side open" : "side"}>
         <Link to="/" className="brand" onClick={close}>
           <span className="logo">
             <Icon name="mount" />
@@ -79,6 +88,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Icon name="help" />
           Contact &amp; support
         </Link>
+        <LegalLinks />
         <p className="copy">© {today().getFullYear()} Northline Narrative Online</p>
       </aside>
       {menu && <button type="button" className="scrim" aria-label="Close the menu" onClick={close} />}
@@ -111,7 +121,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {account?.email ? "My workspace" : "Sign in"}
           </Link>
         </header>
-        <main>
+        <main id="content" tabIndex={-1}>
           {saveError && !dialog && (
             <p role="alert" className="error banner">
               {saveError}
@@ -121,6 +131,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </main>
       </div>
       <Dialogs />
+      <CookieNotice />
     </div>
   );
 }
