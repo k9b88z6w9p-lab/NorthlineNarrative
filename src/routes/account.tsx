@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useWorkspace } from "~/components/workspace";
 import { fmtLong, fromISO } from "~/lib/demo";
 
+import site from "../../site.json";
+
 export const Route = createFileRoute("/account")({
   head: () => ({ meta: [{ title: "Account — Northline Narrative" }] }),
   component: AccountPage,
@@ -62,6 +64,7 @@ function AccountPage() {
               />
               Email me reminders about my due dates (paid accounts)
             </label>
+            <p className="small">Add {site.supportEmail} to your contacts so reminders don’t land in spam.</p>
             {saveError && (
               <p role="alert" className="error">
                 {saveError}
@@ -104,6 +107,7 @@ function AccountPage() {
                   <input type="checkbox" checked={reminders} onChange={(e) => setOptIn(e.target.checked)} />
                   <span>Optional: email me reminders about my due dates (paid accounts).</span>
                 </label>
+                <p className="small">Add {site.supportEmail} to your contacts so reminders don’t land in spam.</p>
               </fieldset>
             )}
             {error && (
