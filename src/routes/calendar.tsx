@@ -11,7 +11,7 @@ export const Route = createFileRoute("/calendar")({
 });
 
 function CalendarPage() {
-  const { items, open, ready, busy, clear, setDialog } = useWorkspace();
+  const { items, open, ready, busy, clear, setDialog, account } = useWorkspace();
   const soon = open.filter((i) => i.days <= WINDOW_DAYS);
   return (
     <div className="view">
@@ -42,7 +42,7 @@ function CalendarPage() {
           <button
             type="button"
             className="ghost"
-            disabled={busy || items.length === 0}
+            disabled={busy || items.length === 0 || !account?.canEdit || Boolean(account.memberOf)}
             onClick={() => {
               if (window.confirm("Delete everything in this list? This cannot be undone.")) void clear();
             }}

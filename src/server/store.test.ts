@@ -6,11 +6,12 @@ import { addDays, toISO, today } from "~/lib/demo";
 
 import { recordTerms, setReminderConsent, accountWorkspace, endSession, paidUntil, userFromToken } from "./account";
 import { dueReminders, markSent } from "./reminders";
+import { joinTeam, removeMember, startTrial, teamCode, teamMembers, teamOwner, trial } from "./team";
 import { addItem, clearItems, listItems, openWorkspace, respond, type Query } from "./store";
 
 async function fresh(): Promise<Query> {
   const db = new PGlite();
-  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql"])
+  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql", "0005_teams_trials.sql"])
     await db.exec(readFileSync(`db/migrations/${name}`, "utf8"));
   await db.exec(`create schema neon_auth;
     create table neon_auth."user" (id uuid primary key, email text, banned boolean);
@@ -103,5 +104,50 @@ test("reminders go once a day, to paying accounts, about open items on reminder 
   expect(mail.subject).toBe("Tomorrow is due tomorrow");
   expect(mail.body).not.toContain("Far off");
   await markSent(q, [mail.userId]);
+  expect(await dueReminders(q)).toHaveLength(0);
+});
+
+test("one free trial, and staff share a paid business list", async () => {
+  const q = await fresh();
+  const day = "(now() at time zone 'Africa/Johannesburg')::date";
+  const person = async (email: string) => {
+    const id = crypto.randomUUID();
+    await q(`insert into neon_auth."user" values ($1, $2, false)`, [id, email]);
+    return id;
+  };
+
+  const solo = await person("solo@b.co");
+  await startTrial(q, solo);
+  expect((await trial(q, solo))!.active).toBe(true);
+  expect(await q(`select 1 from trials where ends_on = ${day} + 3`)).toHaveLength(1);
+  await q(`update trials set ends_on = ${day} - 1 where user_id = $1`, [solo]);
+  await startTrial(q, solo); // no second go
+  expect((await trial(q, solo))!.active).toBe(false);
+
+  const boss = await person("boss@b.co");
+  const staff = await person("staff@b.co");
+  const code = await teamCode(q, boss);
+  expect(await teamCode(q, boss)).toBe(code);
+  expect(await joinTeam(q, staff, code)).toContain("not active");
+  await q(`insert into subscriptions (user_id, paid_until, plan) values ($1, ${day} + 10, 'personal')`, [boss]);
+  expect(await joinTeam(q, staff, code)).toContain("not active"); // personal plans have no team
+  await q("update subscriptions set plan = 'business' where user_id = $1", [boss]);
+  expect(await joinTeam(q, staff, "WRONG")).toContain("not recognised");
+  expect(await joinTeam(q, boss, code)).toContain("own");
+  expect(await joinTeam(q, staff, ` ${code.toLowerCase()} `)).toBeNull();
+  expect((await teamOwner(q, staff))!.id).toBe(boss);
+
+  const ws = await accountWorkspace(q, boss, undefined);
+  await addItem(q, ws, { title: "Shared task", category: "Tax", owner: "", due: toISO(addDays(today(), 1)) });
+  await recordTerms(q, staff, true);
+  expect((await dueReminders(q)).map((m) => m.to)).toEqual(["staff@b.co"]);
+
+  for (let i = 0; i < 8; i++) expect(await joinTeam(q, await person(`s${i}@b.co`), code)).toBeNull();
+  expect(await joinTeam(q, await person("eleventh@b.co"), code)).toContain("already has");
+  expect(await teamMembers(q, boss)).toHaveLength(9);
+
+  expect(await teamCode(q, boss, true)).not.toBe(code);
+  await removeMember(q, boss, staff);
+  expect(await teamOwner(q, staff)).toBeNull();
   expect(await dueReminders(q)).toHaveLength(0);
 });

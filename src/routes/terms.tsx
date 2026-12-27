@@ -26,13 +26,26 @@ function TermsPage() {
       </p>
       <h2>Price and payment</h2>
       <ul>
-        <li>R3000 per month.</li>
+        <li>Personal plan: R1500 per month, for one person.</li>
+        <li>Business plan: R3000 per month, for one business and up to 10 people including the account owner.</li>
         <li>Billed monthly on the date you join; if you join on the 29th to 31st, on the 28th.</li>
         <li>Payment is made through Yoco. You are not charged automatically.</li>
         <li>You have 3 days’ grace. After that, paid features may stop until you pay.</li>
         <li>We activate your account after confirming your payment.</li>
         <li>We will give you at least 30 days’ notice of a price change.</li>
       </ul>
+      <h2>Free trial</h2>
+      <p>
+        Each new personal user may have one free trial of 4 days, counting the day it starts. No card
+        is needed and nothing is charged when it ends. After it, you can still see your items, but you
+        need a subscription to add or update them.
+      </p>
+      <h2>Business teams</h2>
+      <p>
+        The account owner controls the staff code and who is on the team, and is responsible for how
+        staff use it. Everyone on the team can see, add and update the shared list. Staff lose the
+        ability to make changes if the business subscription lapses.
+      </p>
       <h2>Cancelling and refunds</h2>
       <p>
         You may stop at any time by not paying for another month. See the <Link to="/refunds">Refund policy</Link>.

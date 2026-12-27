@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
+import { Team } from "~/components/team";
 import { useWorkspace } from "~/components/workspace";
 import { fmtLong, fromISO } from "~/lib/demo";
+import { PLANS } from "~/lib/plans";
 
 import site from "../../site.json";
 
@@ -47,8 +49,10 @@ function AccountPage() {
             </p>
             <p className="muted">
               {account.paidUntil
-                ? `Subscription paid up to ${fmtLong(fromISO(account.paidUntil)!)}.`
-                : "No active subscription."}
+                ? `${account.plan ? PLANS[account.plan].name : ""} subscription paid up to ${fmtLong(fromISO(account.paidUntil)!)}.`
+                : account.trial?.active
+                  ? `Free trial until ${fmtLong(fromISO(account.trial.until)!)}.`
+                  : "No active subscription."}
             </p>
             {!account.paidUntil && (
               <Link to="/subscription" className="more">
@@ -131,6 +135,7 @@ function AccountPage() {
           </form>
         )}
       </section>
+      <Team />
     </div>
   );
 }

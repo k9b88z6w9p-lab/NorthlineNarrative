@@ -1,106 +1,151 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Icon } from "~/components/icons";
-import { PRICE } from "~/components/shell";
 import { useWorkspace } from "~/components/workspace";
 import { fmtLong, fromISO } from "~/lib/demo";
+import { payUrl, PLANS, TEAM_SIZE, TRIAL_DAYS, type Plan } from "~/lib/plans";
 
 export const Route = createFileRoute("/subscription")({
   head: () => ({ meta: [{ title: "Subscription — Northline Narrative" }] }),
   component: Subscription,
 });
 
-// Yoco's reusable Payment Page. It does not renew by itself; payments are activated by hand.
-const PAY_URL = "https://pay.yoco.com/northline-narrative-online?amount=3000.00";
-
-const FEATURES = [
-  "A dedicated work and business obligation calendar",
-  "Escalating deadline nudges inside your workspace",
-  "Obligation tracking and completion history",
-];
+const FEATURES: Record<Plan, string[]> = {
+  personal: [
+    "An obligation calendar for one person",
+    "Deadline nudges inside your workspace",
+    "Obligation tracking and completion history",
+  ],
+  business: [
+    `One shared calendar for up to ${TEAM_SIZE} people`,
+    "Each staff member signs in with their own account",
+    "Name who is responsible for every obligation",
+    "Deadline nudges and completion history",
+  ],
+};
 
 function Subscription() {
-  const { account } = useWorkspace();
-  if (account?.paidUntil) {
+  const { account, beginTrial, busy } = useWorkspace();
+  if (account?.memberOf)
+    return (
+      <div className="view">
+        <div>
+          <p className="eyebrow">Your team</p>
+          <h1>Your company handles the subscription.</h1>
+          <p className="sub">You share the list of {account.memberOf}.</p>
+        </div>
+        <Link to="/account" className="more">
+          View your account ↗
+        </Link>
+      </div>
+    );
+  if (account?.paidUntil && account.plan)
     return (
       <div className="view">
         <div>
           <p className="eyebrow">Thank you</p>
           <h1>Your subscription is active.</h1>
-          <p className="sub">Paid up to {fmtLong(fromISO(account.paidUntil)!)}.</p>
+          <p className="sub">
+            {PLANS[account.plan].name} plan, paid up to {fmtLong(fromISO(account.paidUntil)!)}.
+          </p>
         </div>
         <p>
-          <a className="more" href={PAY_URL} target="_blank" rel="noopener noreferrer">
-            Pay next month with Yoco ↗
+          <a className="more" href={payUrl(account.plan)} target="_blank" rel="noopener noreferrer">
+            Pay next month with Yoco ({PLANS[account.plan].price}) ↗
           </a>
         </p>
+        {account.plan === "business" ? (
+          <Link to="/account" className="more">
+            Add your staff ↗
+          </Link>
+        ) : (
+          <p>
+            <a className="more" href={payUrl("business")} target="_blank" rel="noopener noreferrer">
+              Move to Business for your staff ({PLANS.business.price}) ↗
+            </a>
+          </p>
+        )}
         <Link to="/contact" className="more">
           Contact Northline ↗
         </Link>
       </div>
     );
-  }
   return (
     <div className="view">
       <div>
         <p className="eyebrow">A commitment to consistency</p>
-        <h1>One subscription. One price.</h1>
+        <h1>Choose your plan.</h1>
         <p className="sub">
-          Northline Narrative Online has one plan: {PRICE} every month.
+          Personal at {PLANS.personal.price} a month, or Business at {PLANS.business.price} a month for your
+          whole team.
         </p>
       </div>
       <div className="plan">
-        <section className="card main">
-          <div className="planhead">
-            <p className="eyebrow lime">Northline commitment</p>
-          </div>
-          <p className="price">
-            {PRICE} <small>/ month</small>
-          </p>
-          <p>A constant subscription fee. A clear line of accountability.</p>
-          <p>You pay monthly on the date you join.</p>
-          <p>Join on the 29th to 31st and your date becomes the 28th. You have 3 days’ grace.</p>
-          <ul className="ticks">
-            {[...FEATURES, ...(account?.emailReminders ? ["Email reminders as due dates get closer"] : [])].map((f) => (
-              <li key={f}>
-                <Icon name="tick" />
-                {f}
-              </li>
-            ))}
-          </ul>
-          {account?.email ? (
-            <a className="btn wide" href={PAY_URL} target="_blank" rel="noopener noreferrer">
-              <Icon name="card" />
-              Pay {PRICE} with Yoco
-            </a>
-          ) : (
-            <Link to="/account" className="btn wide">
-              <Icon name="card" />
-              Create your account
-            </Link>
-          )}
-          <p className="small">
-            By paying you accept the <Link to="/terms">Terms</Link> and <Link to="/refunds">Refund policy</Link>.
-          </p>
-          <p className="small">
-            {account?.email
-              ? `On Yoco, enter ${account.email} as your email. We activate your account after confirming the payment. Yoco does not charge you automatically, so pay again each month.`
-              : "Create your account first, then pay with the same email."}
-          </p>
-        </section>
-        <section className="card">
-          <Icon name="shield" />
-          <h2 className="h3">Your obligations come first.</h2>
-          <p>
-            One plan at {PRICE} per month, with no plan selection. Payments are made through Yoco.
-          </p>
-          <hr />
-          <p>Questions about your subscription?</p>
-          <Link to="/contact" className="more">
-            Contact Northline ↗
-          </Link>
-        </section>
+        {(["personal", "business"] as const).map((plan) => (
+          <section key={plan} className={plan === "business" ? "card main" : "card"}>
+            <div className="planhead">
+              <h2 className="eyebrow lime">{PLANS[plan].name}</h2>
+            </div>
+            <p className="price">
+              {PLANS[plan].price} <small>/ month</small>
+            </p>
+            <ul className="ticks">
+              {[...FEATURES[plan], ...(account?.emailReminders ? ["Email reminders as due dates get closer"] : [])].map(
+                (f) => (
+                  <li key={f}>
+                    <Icon name="tick" />
+                    {f}
+                  </li>
+                )
+              )}
+            </ul>
+            {plan === "personal" && account?.trialsOffered && !account.trial && (
+              <>
+                {account.email ? (
+                  <button type="button" className="btn wide" disabled={busy} onClick={() => void beginTrial()}>
+                    Start {TRIAL_DAYS}-day free trial
+                  </button>
+                ) : (
+                  <Link to="/account" className="btn wide">
+                    Sign up for a {TRIAL_DAYS}-day free trial
+                  </Link>
+                )}
+                <p className="small">No card needed. Nothing is charged automatically.</p>
+              </>
+            )}
+            {plan === "personal" && account?.trial && (
+              <p role="status">
+                {account.trial.active
+                  ? `Your free trial runs until ${fmtLong(fromISO(account.trial.until)!)}.`
+                  : "Your free trial has ended. Subscribe to keep adding and updating items."}
+              </p>
+            )}
+            {account?.email ? (
+              <a className="btn wide" href={payUrl(plan)} target="_blank" rel="noopener noreferrer">
+                <Icon name="card" />
+                Pay {PLANS[plan].price} with Yoco
+              </a>
+            ) : (
+              <Link to="/account" className="btn wide">
+                <Icon name="card" />
+                Create your account
+              </Link>
+            )}
+          </section>
+        ))}
       </div>
+      <p>You pay monthly on the date you join. Join on the 29th to 31st and your date becomes the 28th. You have 3 days’ grace.</p>
+      <p className="small">
+        By paying you accept the <Link to="/terms">Terms</Link> and <Link to="/refunds">Refund policy</Link>.
+      </p>
+      <p className="small">
+        {account?.email
+          ? `On Yoco, enter ${account.email} as your email. We activate your account after confirming the payment. Yoco does not charge you automatically, so pay again each month.`
+          : "Create your account first, then pay with the same email."}
+      </p>
+      <Link to="/contact" className="more">
+        Questions? Contact Northline ↗
+      </Link>
     </div>
   );
 }

@@ -18,7 +18,7 @@ export async function endSession(q: Query, token: string): Promise<void> {
   await q("delete from neon_auth.session where token = $1", [token]);
 }
 
-// Paid to the end of a month, payment due on the 1st, then 3 more days: access ends after the 4th.
+// A few days' grace after the paid-up date.
 const GRACE_DAYS = 4;
 
 /** The last day the account has paid for, or null once that and the grace period have passed. */
@@ -47,7 +47,7 @@ export async function accountWorkspace(
   return String(claimed.id);
 }
 
-export const TERMS_VERSION = "2026-12-27";
+export const TERMS_VERSION = "2026-12-27.2";
 
 export async function wantsReminders(q: Query, userId: string): Promise<boolean> {
   const [row] = await q("select email_reminders from consents where user_id = $1", [userId]);

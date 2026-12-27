@@ -5,6 +5,9 @@ import { daysUntil, fromISO, type Category, type Obligation } from "~/lib/demo";
 import type { Response } from "~/lib/engine";
 import {
   authenticate,
+  beginTrial,
+  changeTeam,
+  joinStaff,
   clearAll,
   createItem,
   getState,
@@ -88,6 +91,20 @@ function useStore() {
     signOut: async () => {
       await signOut();
       window.location.assign("/");
+    },
+    beginTrial: () => sync(() => beginTrial()),
+    changeTeam: (data: { remove?: string; leave?: boolean; newCode?: boolean }) =>
+      sync(() => changeTeam({ data })),
+    /** Returns a message when the code is refused, otherwise null. */
+    joinStaff: async (code: string) => {
+      try {
+        const result = await joinStaff({ data: { code } });
+        if ("error" in result) return result.error;
+        setState(result.state);
+        return null;
+      } catch {
+        return "Something went wrong. Please try again.";
+      }
     },
     setReminders: (on: boolean) => sync(() => setReminders({ data: { on } })),
     busy,

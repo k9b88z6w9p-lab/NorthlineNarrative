@@ -20,7 +20,7 @@ function PrivacyPage() {
       <ul>
         <li>Account: your email address and password, to sign you in. The password is stored in scrambled (hashed) form by our sign-in provider.</li>
         <li>Your list: the obligation names, categories, owner names and dates you type in, to show and remind you about them.</li>
-        <li>Subscription: the date you are paid up to.</li>
+        <li>Subscription: your plan, the date you are paid up to, any free trial, and any team you belong to.</li>
         <li>Consent: what you agreed to and when.</li>
         <li>Technical: IP address, browser type and server logs, for security and fault finding.</li>
         <li>Messages: what you send us by email or phone.</li>
@@ -50,6 +50,10 @@ function PrivacyPage() {
       <p>
         Some of this is stored or processed outside South Africa. We use providers that are bound to
         protect it. We may also disclose information when the law requires it.
+      </p>
+      <p>
+        On a business plan, everyone on the team can see the shared list, including owner names, and
+        the account owner can see each team member’s email address.
       </p>
       <h2>How long we keep it</h2>
       <p>

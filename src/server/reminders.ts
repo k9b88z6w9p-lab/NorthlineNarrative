@@ -17,17 +17,28 @@ const when = (days: number) =>
         : `${-days} ${days === -1 ? "day" : "days"} overdue`;
 
 export async function dueReminders(q: Query): Promise<Reminder[]> {
-  // Paying accounts only, including the grace period.
+  // Paying accounts (including the grace period) and the staff on a paid business account.
   const rows = await q(
-    `select u.id::text as user_id, u.email, o.title, o.owner,
+    `with people as (
+       select s.user_id, s.user_id as owner_id from subscriptions s
+       where s.reminders and s.paid_until + 4 >= ${TODAY}
+         and not exists (select 1 from team_members m
+           join subscriptions o on o.user_id = m.owner_id and o.plan = 'business'
+           where m.member_id = s.user_id)
+       union all
+       select m.member_id, m.owner_id from team_members m
+       join subscriptions s on s.user_id = m.owner_id and s.plan = 'business'
+       where s.paid_until + 4 >= ${TODAY}
+     )
+     select u.id::text as user_id, u.email, o.title, o.owner,
        to_char(o.due_date, 'DD Mon YYYY') as due, o.due_date - ${TODAY} as days
-     from subscriptions s
-     join neon_auth."user" u on u.id = s.user_id
-     join consents c on c.user_id = s.user_id and c.email_reminders
-     join workspaces w on w.user_id = s.user_id
+     from people p
+     join neon_auth."user" u on u.id = p.user_id
+     join consents c on c.user_id = p.user_id and c.email_reminders
+     join workspaces w on w.user_id = p.owner_id
      join obligations o on o.workspace_id = w.id
-     where s.reminders and s.paid_until + 4 >= ${TODAY} and o.done_at is null
-       and not exists (select 1 from reminder_log l where l.user_id = s.user_id and l.sent_on = ${TODAY})
+     where o.done_at is null
+       and not exists (select 1 from reminder_log l where l.user_id = p.user_id and l.sent_on = ${TODAY})
      order by u.email, o.due_date`
   );
   const byUser = new Map<string, typeof rows>();

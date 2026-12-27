@@ -4,12 +4,12 @@ import { useState, type ReactNode } from "react";
 import { CookieNotice } from "~/components/cookie-notice";
 import { Dialogs } from "~/components/dialogs";
 import { Icon } from "~/components/icons";
+import { PLANS, TEAM_SIZE } from "~/lib/plans";
 import { LegalLinks } from "~/components/legal";
 import { useWorkspace } from "~/components/workspace";
 import { today } from "~/lib/demo";
 import { buildFeed } from "~/lib/engine";
 
-export const PRICE = "R3000";
 
 const NAV = [
   { to: "/", label: "Overview", icon: "grid" },
@@ -66,14 +66,14 @@ export function Shell({ children }: { children: ReactNode }) {
         {/* Subscribers don't need to be sold the plan. */}
         {account && !account.paidUntil && (
           <div className="promo">
-            <p className="kick">One plan. Full focus.</p>
+            <p className="kick">Personal or business.</p>
             <p className="num">
-              {PRICE} <small>/ month</small>
+              {PLANS.personal.price} <small>/ month</small>
             </p>
             <p>
-              Your obligations are non-negotiable.
+              Business, up to {TEAM_SIZE} people:
               <br />
-              So is your commitment.
+              {PLANS.business.price} / month.
             </p>
             <Link to="/subscription" onClick={close}>
               View subscription <span>↗</span>

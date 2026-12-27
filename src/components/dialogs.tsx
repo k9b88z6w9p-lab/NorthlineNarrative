@@ -61,7 +61,7 @@ function Locked() {
   const { account, setDialog } = useWorkspace();
   return (
     <Modal title="Subscribe to add obligations">
-      <p className="muted">You can look around. Adding and updating items needs a subscription.</p>
+      <p className="muted">You can look around. Adding and updating items needs a subscription or a free trial.</p>
       <p>
         <Link to="/subscription" className="more" onClick={() => setDialog(null)}>
           View subscription ↗

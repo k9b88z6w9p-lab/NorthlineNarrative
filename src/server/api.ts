@@ -12,6 +12,17 @@ import {
   userFromToken,
   wantsReminders,
 } from "./account";
+import type { Plan } from "~/lib/plans";
+import {
+  joinTeam,
+  paidPlan,
+  removeMember,
+  startTrial,
+  teamCode,
+  teamMembers,
+  teamOwner,
+  trial,
+} from "./team";
 import { database } from "./db";
 import {
   addItem,
@@ -36,6 +47,13 @@ export type Account = {
   signInAvailable: boolean;
   emailReminders: boolean;
   reminderConsent: boolean;
+  plan: Plan | null;
+  trial: { until: string; active: boolean } | null;
+  trialsOffered: boolean;
+  /** Set for a business owner: the code staff use, and who has joined. */
+  team: { code: string; members: { id: string; email: string }[] } | null;
+  /** Set for staff: whose list this is. */
+  memberOf: string | null;
 };
 export type State = { rows: Row[]; account: Account };
 
@@ -54,12 +72,17 @@ async function inWorkspace(
 ): Promise<State> {
   const q = await database();
   const user = await userFromToken(q, token);
-  const until = user ? await paidUntil(q, user.id) : null;
+  const owner = user ? await teamOwner(q, user.id) : null;
+  // Staff are covered by the business owner's subscription.
+  const payer = owner?.id ?? user?.id;
+  const until = payer ? await paidUntil(q, payer) : null;
+  const plan = payer ? await paidPlan(q, payer) : null;
+  const free = user && !owner ? await trial(q, user.id) : null;
   // Set PAYWALL=on once customers have a way to pay.
-  const canEdit = process.env.PAYWALL !== "on" || until !== null;
+  const canEdit = process.env.PAYWALL !== "on" || until !== null || free?.active === true;
   let ws: string;
   if (user) {
-    ws = await accountWorkspace(q, user.id, getCookie(COOKIE));
+    ws = await accountWorkspace(q, payer!, owner ? undefined : getCookie(COOKIE));
   } else {
     // Only the dev server, which listens on this computer alone, shares one list without a cookie.
     const local = import.meta.env.DEV && !process.env.DATABASE_URL;
@@ -79,6 +102,14 @@ async function inWorkspace(
       signInAvailable: Boolean(process.env.NEON_AUTH_URL),
       emailReminders: process.env.EMAIL_REMINDERS === "on",
       reminderConsent: user ? await wantsReminders(q, user.id) : false,
+      plan,
+      trial: free,
+      trialsOffered: process.env.PAYWALL === "on",
+      team:
+        user && !owner && plan === "business"
+          ? { code: await teamCode(q, user.id), members: await teamMembers(q, user.id) }
+          : null,
+      memberOf: owner?.email ?? null,
     },
   };
 }
@@ -95,7 +126,13 @@ export const respondToItem = createServerFn({ method: "POST" })
     inWorkspace((q, ws) => respond(q, ws, data.id, data.response), { paid: true })
   );
 
-export const clearAll = createServerFn({ method: "POST" }).handler(() => inWorkspace(clearItems));
+// Only the person who owns a list, and can still edit it, may wipe it.
+export const clearAll = createServerFn({ method: "POST" }).handler(async () => {
+  const q = await database();
+  const user = await userFromToken(q, getCookie(SESSION));
+  if (user && (await teamOwner(q, user.id))) return inWorkspace();
+  return inWorkspace(clearItems, { paid: true });
+});
 
 type Credentials = {
   mode: "signin" | "signup";
@@ -162,6 +199,41 @@ export const setReminders = createServerFn({ method: "POST" })
     const q = await database();
     const user = await userFromToken(q, getCookie(SESSION));
     if (user) await setReminderConsent(q, user.id, data.on === true);
+    return inWorkspace();
+  });
+
+async function signedIn() {
+  const q = await database();
+  return { q, user: await userFromToken(q, getCookie(SESSION)) };
+}
+
+export const beginTrial = createServerFn({ method: "POST" }).handler(async () => {
+  const { q, user } = await signedIn();
+  if (user && process.env.PAYWALL === "on") await startTrial(q, user.id);
+  return inWorkspace();
+});
+
+export const joinStaff = createServerFn({ method: "POST" })
+  .inputValidator((input: { code: string }) => input)
+  .handler(async ({ data }): Promise<{ state: State } | { error: string }> => {
+    const { q, user } = await signedIn();
+    if (!user) return { error: "Sign in first." };
+    const error = await joinTeam(q, user.id, String(data.code ?? "").slice(0, 40));
+    return error ? { error } : { state: await inWorkspace() };
+  });
+
+export const changeTeam = createServerFn({ method: "POST" })
+  .inputValidator((input: { remove?: string; leave?: boolean; newCode?: boolean }) => input)
+  .handler(async ({ data }) => {
+    const { q, user } = await signedIn();
+    if (user) {
+      // The owner id always comes from the session, so nobody can change another team.
+      if (data.remove && /^[0-9a-f-]{36}$/i.test(data.remove))
+        await removeMember(q, user.id, data.remove);
+      if (data.newCode) await teamCode(q, user.id, true);
+      const owner = data.leave ? await teamOwner(q, user.id) : null;
+      if (owner) await removeMember(q, owner.id, user.id);
+    }
     return inWorkspace();
   });
 
