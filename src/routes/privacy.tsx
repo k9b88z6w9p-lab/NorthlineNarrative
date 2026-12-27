@@ -19,7 +19,7 @@ function PrivacyPage() {
       <h2>What we collect and why</h2>
       <ul>
         <li>Account: your email address and password, to sign you in. The password is stored in scrambled (hashed) form by our sign-in provider.</li>
-        <li>Your list: the obligation names, categories, owner names and dates you type in, to show and remind you about them.</li>
+        <li>Your lists: what you type into the calendar, fleet, staff documents, money and team tasks, such as names, vehicle details, amounts and dates, to show and remind you about them.</li>
         <li>Subscription: your plan, the date you are paid up to, any free trial, and any team you belong to.</li>
         <li>Consent: what you agreed to and when.</li>
         <li>Technical: IP address, browser type and server logs, for security and fault finding.</li>
@@ -52,7 +52,7 @@ function PrivacyPage() {
         protect it. We may also disclose information when the law requires it.
       </p>
       <p>
-        On a business plan, everyone on the team can see the shared list, including owner names, and
+        On a business plan, everyone on the team can see the calendar, fleet and team tasks, including names (staff documents and money are for the owner only), and
         the account owner can see each team member’s email address.
       </p>
       <h2>How long we keep it</h2>

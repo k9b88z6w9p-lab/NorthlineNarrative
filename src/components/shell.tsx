@@ -14,12 +14,20 @@ import { buildFeed } from "~/lib/engine";
 const NAV = [
   { to: "/", label: "Overview", icon: "grid" },
   { to: "/calendar", label: "Obligation calendar", icon: "cal" },
+  { to: "/fleet", label: "Fleet", icon: "truck" },
+  { to: "/staff-documents", label: "Staff documents", icon: "doc" },
+  { to: "/money", label: "Money", icon: "money" },
+  { to: "/tasks", label: "Team tasks", icon: "layers" },
   { to: "/subscription", label: "Subscription", icon: "card" },
 ] as const;
 
 const TITLES: Record<string, string> = {
   "/": "Overview",
   "/calendar": "Obligation calendar",
+  "/fleet": "Fleet",
+  "/staff-documents": "Staff documents",
+  "/money": "Money",
+  "/tasks": "Team tasks",
   "/subscription": "Subscription",
   "/contact": "Contact & support",
   "/account": "Account",

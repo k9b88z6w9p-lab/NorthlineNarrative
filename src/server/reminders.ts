@@ -29,6 +29,15 @@ export async function dueReminders(q: Query): Promise<Reminder[]> {
        select m.member_id, m.owner_id from team_members m
        join subscriptions s on s.user_id = m.owner_id and s.plan = 'business'
        where s.paid_until + 4 >= ${TODAY}
+     ),
+     due_items as (
+       select workspace_id, title, owner, due_date, false as owner_only
+       from obligations where done_at is null
+       union all
+       select workspace_id, case when detail = '' then title else title || ' (' || detail || ')' end,
+         case when person = '' or kind = 'money' then 'Unassigned' else person end, due_date,
+         kind in ('money', 'staffdoc')
+       from records where done_at is null
      )
      select u.id::text as user_id, u.email, o.title, o.owner,
        to_char(o.due_date, 'DD Mon YYYY') as due, o.due_date - ${TODAY} as days
@@ -36,8 +45,8 @@ export async function dueReminders(q: Query): Promise<Reminder[]> {
      join neon_auth."user" u on u.id = p.user_id
      join consents c on c.user_id = p.user_id and c.email_reminders
      join workspaces w on w.user_id = p.owner_id
-     join obligations o on o.workspace_id = w.id
-     where o.done_at is null
+     join due_items o on o.workspace_id = w.id
+     where (not o.owner_only or p.user_id = p.owner_id)
        and not exists (select 1 from reminder_log l where l.user_id = p.user_id and l.sent_on = ${TODAY})
      order by u.email, o.due_date`
   );
@@ -59,7 +68,7 @@ export async function dueReminders(q: Query): Promise<Reminder[]> {
       "",
       ...items.map((i) => `- ${i.title}: ${when(Number(i.days))} (${i.due}), owner: ${i.owner}`),
       "",
-      "Mark items done at https://northline-narrative-online.onrender.com/calendar",
+      "Mark items done at https://northline-narrative-online.onrender.com",
       "",
       "You asked for these emails. To stop them, untick reminders at",
       "https://northline-narrative-online.onrender.com/account or reply to this email.",

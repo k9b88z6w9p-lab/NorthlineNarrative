@@ -7,11 +7,13 @@ import { addDays, toISO, today } from "~/lib/demo";
 import { recordTerms, setReminderConsent, accountWorkspace, endSession, paidUntil, userFromToken } from "./account";
 import { dueReminders, markSent } from "./reminders";
 import { joinTeam, removeMember, startTrial, teamCode, teamMembers, teamOwner, trial } from "./team";
+import { addRecord, deleteRecord, finishRecord, listRecords } from "./records";
+import { moneyTotals, MONEY_TYPES, rand, toCsv } from "~/lib/records";
 import { addItem, clearItems, listItems, openWorkspace, respond, type Query } from "./store";
 
 async function fresh(): Promise<Query> {
   const db = new PGlite();
-  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql", "0005_teams_trials.sql"])
+  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql", "0005_teams_trials.sql", "0006_records.sql"])
     await db.exec(readFileSync(`db/migrations/${name}`, "utf8"));
   await db.exec(`create schema neon_auth;
     create table neon_auth."user" (id uuid primary key, email text, banned boolean);
@@ -142,12 +144,59 @@ test("one free trial, and staff share a paid business list", async () => {
   await recordTerms(q, staff, true);
   expect((await dueReminders(q)).map((m) => m.to)).toEqual(["staff@b.co"]);
 
-  for (let i = 0; i < 8; i++) expect(await joinTeam(q, await person(`s${i}@b.co`), code)).toBeNull();
+  for (let i = 0; i < 98; i++) expect(await joinTeam(q, await person(`s${i}@b.co`), code)).toBeNull();
   expect(await joinTeam(q, await person("eleventh@b.co"), code)).toContain("already has");
-  expect(await teamMembers(q, boss)).toHaveLength(9);
+  expect(await teamMembers(q, boss)).toHaveLength(99);
 
   expect(await teamCode(q, boss, true)).not.toBe(code);
   await removeMember(q, boss, staff);
   expect(await teamOwner(q, staff)).toBeNull();
   expect(await dueReminders(q)).toHaveLength(0);
+});
+
+test("the other tools keep to their own list, add money up and remind the right people", async () => {
+  const q = await fresh();
+  const person = async (email: string) => {
+    const id = crypto.randomUUID();
+    await q(`insert into neon_auth."user" values ($1, $2, false)`, [id, email]);
+    await recordTerms(q, id, true);
+    return id;
+  };
+  const boss = await person("boss@b.co");
+  const staff = await person("staff@b.co");
+  await q(`insert into subscriptions (user_id, paid_until, plan) values ($1, current_date + 30, 'business')`, [boss]);
+  expect(await joinTeam(q, staff, await teamCode(q, boss))).toBeNull();
+  const ws = await accountWorkspace(q, boss, undefined);
+  const other = await openWorkspace(q, undefined);
+  const soon = toISO(addDays(today(), 1));
+  const blank = { title: "Acme", detail: "", person: "", amount: "", due: soon };
+  const [invoice, bill, income] = MONEY_TYPES;
+
+  await addRecord(q, ws, "money", { ...blank, detail: invoice, amount: "0.10" });
+  await addRecord(q, ws, "money", { ...blank, detail: invoice, amount: "0,20" });
+  await addRecord(q, ws, "money", { ...blank, detail: bill, amount: "1000" });
+  await addRecord(q, ws, "money", { ...blank, detail: income, amount: "50", due: toISO(today()) });
+  await addRecord(q, ws, "fleet", { ...blank, title: "NV 123", detail: "Roadworthy" });
+  for (const bad of [{ detail: invoice, amount: "" }, { detail: invoice, amount: "-5" }, { detail: "Gift", amount: "5" }])
+    expect(addRecord(q, ws, "money", { ...blank, ...bad })).rejects.toThrow();
+
+  const month = toISO(today()).slice(0, 7);
+  let rows = await listRecords(q, ws, "money");
+  expect(moneyTotals(rows, month)).toMatchObject({ toCollect: 30, toPay: 100000, received: 5000 });
+  const owed = rows.find((r) => r.detail === bill)!;
+  await finishRecord(q, other, "money", owed.id); // someone else's list: no effect
+  await deleteRecord(q, other, "money", owed.id);
+  expect(await listRecords(q, ws, "money")).toHaveLength(4);
+  await finishRecord(q, ws, "money", owed.id);
+  rows = await listRecords(q, ws, "money");
+  expect(moneyTotals(rows, month)).toMatchObject({ toPay: 0, spent: 100000, net: -95000 });
+  expect(await listRecords(q, ws, "task")).toHaveLength(0);
+  expect(rand(-123456789)).toBe("-R1 234 567.89");
+  expect(toCsv("task", [{ ...blank, title: '=HYPERLINK("x")', id: "1", amount: null, done: null }])).toContain(`"'=HYPERLINK(""x"")"`);
+
+  const mail = await dueReminders(q);
+  const bodyFor = (email: string) => mail.find((m) => m.to === email)!.body;
+  expect(bodyFor("boss@b.co")).toContain("Acme");
+  expect(bodyFor("staff@b.co")).toContain("NV 123 (Roadworthy)");
+  expect(bodyFor("staff@b.co")).not.toContain("Acme"); // money is for the owner only
 });

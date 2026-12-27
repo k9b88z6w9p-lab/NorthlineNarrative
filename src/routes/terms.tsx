@@ -14,9 +14,9 @@ function TermsPage() {
       <BusinessDetails />
       <h2>The service</h2>
       <p>
-        Northline Narrative is an online calendar for recording obligations and their due dates, with
-        reminders shown on the site and, for paid accounts that ask for them, by email. By using it you
-        accept these terms.
+        Northline Narrative is an online tool for recording obligations, fleet dates, staff document
+        dates, money in and out, and team tasks, with reminders shown on the site and, for paid accounts
+        that ask for them, by email. By using it you accept these terms.
       </p>
       <h2>Reminders are an aid only</h2>
       <p>
@@ -27,7 +27,7 @@ function TermsPage() {
       <h2>Price and payment</h2>
       <ul>
         <li>Personal plan: R1500 per month, for one person.</li>
-        <li>Business plan: R3000 per month, for one business and up to 10 people including the account owner.</li>
+        <li>Business plan: R3000 per month, for one business and up to 100 people including the account owner.</li>
         <li>Billed monthly on the date you join; if you join on the 29th to 31st, on the 28th.</li>
         <li>Payment is made through Yoco. You are not charged automatically.</li>
         <li>You have 3 days’ grace. After that, paid features may stop until you pay.</li>
@@ -43,8 +43,22 @@ function TermsPage() {
       <h2>Business teams</h2>
       <p>
         The account owner controls the staff code and who is on the team, and is responsible for how
-        staff use it. Everyone on the team can see, add and update the shared list. Staff lose the
+        staff use it. Everyone on the team can see, add and update the calendar, fleet and team tasks. Only the
+        owner can see staff documents and money. Staff lose the
         ability to make changes if the business subscription lapses.
+      </p>
+      <h2>Money records</h2>
+      <p>
+        The money tool records what you enter and adds it up. It is not accounting, tax or payroll
+        software or advice. Check figures with your accountant and keep the records the law requires.
+      </p>
+      <h2>Information about your staff and others</h2>
+      <p>
+        You decide what you record about other people and must have a lawful reason to do so and tell
+        them. We process it only to provide the service and on your instructions, keep it
+        confidential, protect it with reasonable security measures, and tell you without delay if we
+        have reason to believe it was accessed without permission. Do not enter ID numbers, medical
+        details or other sensitive information.
       </p>
       <h2>Cancelling and refunds</h2>
       <p>

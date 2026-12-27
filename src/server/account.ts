@@ -47,7 +47,7 @@ export async function accountWorkspace(
   return String(claimed.id);
 }
 
-export const TERMS_VERSION = "2026-12-27.2";
+export const TERMS_VERSION = "2026-12-27.3";
 
 export async function wantsReminders(q: Query, userId: string): Promise<boolean> {
   const [row] = await q("select email_reminders from consents where user_id = $1", [userId]);

@@ -10,6 +10,9 @@ const PATHS = {
   shield: "M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6zM9 12l2 2 4-4",
   bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   menu: "M4 7h16M4 12h16M4 17h16",
+  truck: "M2 6h11v10H2zM13 9h5l3 3v4h-8M6 16a2 2 0 1 0 .1 0M17 16a2 2 0 1 0 .1 0",
+  doc: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7",
+  money: "M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   mount: "m3 18 6-11 4 7 2-3 6 7z",
 };
 

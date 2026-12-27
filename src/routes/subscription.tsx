@@ -10,18 +10,17 @@ export const Route = createFileRoute("/subscription")({
   component: Subscription,
 });
 
+const TOOL_LINES = [
+  "Obligation calendar and deadline nudges",
+  "Fleet: licences, roadworthy tests and services",
+  "Staff documents: permits, certificates and leave dates",
+  "Money: invoices, bills, income and expenses",
+  "Team tasks: who does what, by when",
+];
+
 const FEATURES: Record<Plan, string[]> = {
-  personal: [
-    "An obligation calendar for one person",
-    "Deadline nudges inside your workspace",
-    "Obligation tracking and completion history",
-  ],
-  business: [
-    `One shared calendar for up to ${TEAM_SIZE} people`,
-    "Each staff member signs in with their own account",
-    "Name who is responsible for every obligation",
-    "Deadline nudges and completion history",
-  ],
+  personal: ["All five tools, for one person", ...TOOL_LINES],
+  business: [`All five tools, for up to ${TEAM_SIZE} people`, ...TOOL_LINES, "Each staff member has their own sign-in"],
 };
 
 function Subscription() {

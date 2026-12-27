@@ -19,7 +19,7 @@ export type Row = {
 
 export type NewItem = { title: string; category: string; owner: string; due: string };
 
-export const MAX_ITEMS = 500;
+export const MAX_ITEMS = 5000;
 export const MAX_DAYS_AHEAD = 366;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

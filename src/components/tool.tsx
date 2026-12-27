@@ -1,0 +1,227 @@
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
+
+import { daysUntil, fmtLong, fromISO, toISO, today } from "~/lib/demo";
+import { moneyTotals, rand, SETTLED, toCsv, TOOLS, type Kind, type NewEntry } from "~/lib/records";
+import { toolAction, type ToolState } from "~/server/tools";
+
+function status(days: number) {
+  if (days === 0) return "Due today";
+  const n = Math.abs(days);
+  const unit = n === 1 ? "day" : "days";
+  return days > 0 ? `Due in ${n} ${unit}` : `Overdue by ${n} ${unit}`;
+}
+
+export function ToolPage({ kind }: { kind: Kind }) {
+  const tool = TOOLS[kind];
+  const blank: NewEntry = { title: "", detail: tool.detail?.options[0] ?? "", person: "", amount: "", due: "" };
+  const [state, setState] = useState<ToolState | null>(null);
+  const [form, setForm] = useState(blank);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  async function send(change: { add?: NewEntry; finish?: string; remove?: string }) {
+    setBusy(true);
+    try {
+      const next = await toolAction({ data: { kind, ...change } });
+      setState(next);
+      const error = next.access === "ok" ? (next.error ?? null) : null;
+      setFailed(error);
+      return !error;
+    } catch {
+      setFailed("Could not reach the database. Please try again.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    setState(null);
+    setForm(blank);
+    void send({});
+  }, [kind]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (await send({ add: form })) setForm({ ...blank, detail: form.detail });
+  }
+
+  function download() {
+    if (state?.access !== "ok") return;
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + toCsv(kind, state.rows)], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `northline-${kind}-${toISO(today())}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const field = (key: keyof NewEntry) => ({
+    value: form[key],
+    onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }),
+  });
+
+  const totals = kind === "money" && state?.access === "ok" ? moneyTotals(state.rows, toISO(today()).slice(0, 7)) : null;
+
+  return (
+    <div className="view">
+      <div>
+        <p className="eyebrow">Your business</p>
+        <h1>{tool.name}</h1>
+        <p className="sub">{tool.sub}</p>
+      </div>
+      {!state ? (
+        <p className="muted" role="status">
+          {failed ?? "Loading…"}
+        </p>
+      ) : state.access === "signin" ? (
+        <section className="card">
+          <p>
+            <Link to="/account" className="more">
+              Sign in or create an account to use {tool.name} ↗
+            </Link>
+          </p>
+        </section>
+      ) : state.access === "owner-only" ? (
+        <section className="card">
+          <p>Only the account owner can see {tool.name.toLowerCase()}.</p>
+        </section>
+      ) : (
+        <>
+          {totals && (
+            <dl className="totals">
+              {(
+                [
+                  ["Owed to you", totals.toCollect],
+                  ["You owe", totals.toPay],
+                  ["Received this month", totals.received],
+                  ["Spent this month", totals.spent],
+                  ["Net this month", totals.net],
+                ] as const
+              ).map(([label, cents]) => (
+                <div key={label} className="card">
+                  <dt>{label}</dt>
+                  <dd>{rand(cents)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <section className="card">
+            {state.canEdit ? (
+              <form onSubmit={submit} className="form entry">
+                {tool.detail && (
+                  <label>
+                    {tool.detail.label}
+                    <select {...field("detail")}>
+                      {tool.detail.options.map((o) => (
+                        <option key={o}>{o}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  {tool.title}
+                  <input required minLength={2} maxLength={80} {...field("title")} />
+                </label>
+                {tool.person && (
+                  <label>
+                    {tool.person}
+                    <input maxLength={60} list={kind === "money" ? undefined : "people"} {...field("person")} />
+                  </label>
+                )}
+                {tool.amount && (
+                  <label>
+                    {tool.amount.label}
+                    <input inputMode="decimal" required={tool.amount.required} {...field("amount")} />
+                  </label>
+                )}
+                <label>
+                  {tool.due}
+                  <input type="date" required {...field("due")} />
+                </label>
+                <datalist id="people">
+                  {state.people.map((p) => (
+                    <option key={p} value={p} />
+                  ))}
+                </datalist>
+                <button type="submit" className="btn" disabled={busy}>
+                  Add to {tool.name.toLowerCase()}
+                </button>
+              </form>
+            ) : (
+              <p>
+                You can look around. Adding and updating needs a subscription or a free trial.{" "}
+                <Link to="/subscription" className="more">
+                  View subscription ↗
+                </Link>
+              </p>
+            )}
+            {tool.note && <p className="small">{tool.note}</p>}
+            {failed && (
+              <p role="alert" className="error">
+                {failed}
+              </p>
+            )}
+          </section>
+          <section className="card">
+            <div className="listhead">
+              <h2>Your list</h2>
+              <button type="button" className="ghost" disabled={!state.rows.length} onClick={download}>
+                Download spreadsheet (CSV)
+              </button>
+            </div>
+            {!state.rows.length && <p className="muted">Nothing here yet.</p>}
+            <ul className="records">
+              {state.rows.map((r) => (
+                <li key={r.id}>
+                  <div>
+                    <strong>{r.title}</strong>
+                    <span className="small">
+                      {[r.detail, r.person, r.amount && rand(Math.round(Number(r.amount) * 100)), fmtLong(fromISO(r.due)!)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </div>
+                  <span className="pill">
+                    {r.done
+                      ? SETTLED.includes(r.detail)
+                        ? "Recorded"
+                        : tool.doneLabel
+                      : status(daysUntil(fromISO(r.due)!))}
+                  </span>
+                  <div className="actions">
+                    {!r.done && state.canEdit && (
+                      <button
+                        type="button"
+                        className="ghost"
+                        disabled={busy}
+                        aria-label={`${tool.done}: ${r.title}`}
+                        onClick={() => void send({ finish: r.id })}
+                      >
+                        {tool.done}
+                      </button>
+                    )}
+                    {state.canDelete && (
+                      <button
+                        type="button"
+                        className="ghost"
+                        disabled={busy}
+                        aria-label={`Delete ${r.title}`}
+                        onClick={() => {
+                          if (window.confirm(`Delete “${r.title}”? This cannot be undone.`)) void send({ remove: r.id });
+                        }}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
