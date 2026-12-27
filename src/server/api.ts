@@ -104,7 +104,10 @@ async function inWorkspace(
       reminderConsent: user ? await wantsReminders(q, user.id) : false,
       plan,
       trial: free,
-      trialsOffered: process.env.PAYWALL === "on",
+      // People who have subscribed before do not get a trial.
+      trialsOffered:
+        process.env.PAYWALL === "on" &&
+        !(user && (await q("select 1 from subscriptions where user_id = $1", [user.id])).length),
       team:
         user && !owner && plan === "business"
           ? { code: await teamCode(q, user.id), members: await teamMembers(q, user.id) }
