@@ -144,9 +144,9 @@ test("one free trial, and staff share a paid business list", async () => {
   await recordTerms(q, staff, true);
   expect((await dueReminders(q)).map((m) => m.to)).toEqual(["staff@b.co"]);
 
-  for (let i = 0; i < 98; i++) expect(await joinTeam(q, await person(`s${i}@b.co`), code)).toBeNull();
+  for (let i = 0; i < 48; i++) expect(await joinTeam(q, await person(`s${i}@b.co`), code)).toBeNull();
   expect(await joinTeam(q, await person("eleventh@b.co"), code)).toContain("already has");
-  expect(await teamMembers(q, boss)).toHaveLength(99);
+  expect(await teamMembers(q, boss)).toHaveLength(49);
 
   expect(await teamCode(q, boss, true)).not.toBe(code);
   await removeMember(q, boss, staff);

@@ -5,7 +5,7 @@ export const PLANS = {
 export type Plan = keyof typeof PLANS;
 
 /** People on one business account, the owner included. */
-export const TEAM_SIZE = 100;
+export const TEAM_SIZE = 50;
 export const TRIAL_DAYS = 4;
 
 // Yoco's reusable Payment Page. It does not renew by itself; payments are activated by hand.
