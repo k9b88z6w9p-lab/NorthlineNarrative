@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { celebrate } from "~/components/done-check";
 import { daysUntil, fmtLong, fromISO, toISO, today } from "~/lib/demo";
 import { moneyTotals, rand, SETTLED, toCsv, TOOLS, type Kind, type NewEntry } from "~/lib/records";
 import { toolAction, type ToolState } from "~/server/tools";
@@ -27,6 +28,7 @@ export function ToolPage({ kind }: { kind: Kind }) {
       setState(next);
       const error = next.access === "ok" ? (next.error ?? null) : null;
       setFailed(error);
+      if (change.finish && !error && next.access === "ok") celebrate();
       return !error;
     } catch {
       setFailed("Could not reach the database. Please try again.");

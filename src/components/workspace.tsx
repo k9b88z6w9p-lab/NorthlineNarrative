@@ -1,6 +1,7 @@
 /** Shared state: one copy of the saved list, used by every page. */
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { celebrate } from "~/components/done-check";
 import { daysUntil, fromISO, type Category, type Obligation } from "~/lib/demo";
 import type { Response } from "~/lib/engine";
 import {
@@ -118,8 +119,12 @@ function useStore() {
       items.flatMap((i) => (i.response ? [[i.id, i.response]] : []))
     ) as Record<string, Response>,
     add: (input: NewItem) => sync(() => createItem({ data: input })),
-    respond: (id: string, response: Response) =>
-      sync(() => respondToItem({ data: { id, response } })),
+    respond: async (id: string, response: Response) => {
+      const saved = await sync(() => respondToItem({ data: { id, response } }));
+      // The server leaves a view-only account unchanged, which the dialog already explains.
+      if (saved && response === "done" && state?.account.canEdit) celebrate();
+      return saved;
+    },
     clear: () => sync(() => clearAll()),
   };
 }
