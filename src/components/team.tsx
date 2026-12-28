@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 
+import { AvatarFan } from "~/components/fx";
 import { useWorkspace } from "~/components/workspace";
 import { TEAM_SIZE } from "~/lib/plans";
 
@@ -40,6 +41,7 @@ export function Team() {
         <button type="button" className="ghost" disabled={busy} onClick={() => void changeTeam({ newCode: true })}>
           Make a new code
         </button>
+        <AvatarFan emails={account.team.members.map((m) => m.email)} />
         {account.team.members.map((m) => (
           <div key={m.id} className="member">
             <span>{m.email}</span>

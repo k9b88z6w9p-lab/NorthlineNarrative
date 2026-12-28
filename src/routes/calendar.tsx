@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Board } from "~/components/board";
+import { Decode } from "~/components/fx";
 import { RailLegend, TimelineRail } from "~/components/timeline";
 import { useWorkspace } from "~/components/workspace";
 import { WINDOW_DAYS, fmtLong, fromISO } from "~/lib/demo";
@@ -18,7 +19,9 @@ function CalendarPage() {
       <div className="pagehead">
         <div>
           <p className="eyebrow">Plan ahead</p>
-          <h1>Obligation calendar</h1>
+          <h1>
+            <Decode text="Obligation calendar" />
+          </h1>
           <p className="sub">Every date you have committed to.</p>
         </div>
         <button type="button" className="btn" onClick={() => setDialog({ kind: "add" })}>

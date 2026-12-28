@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { CookieNotice } from "~/components/cookie-notice";
 import { Dialogs } from "~/components/dialogs";
 import { DoneCheck } from "~/components/done-check";
+import { Toaster } from "~/components/fx";
 import { Icon } from "~/components/icons";
 import { PLANS, TEAM_SIZE } from "~/lib/plans";
 import { LegalLinks } from "~/components/legal";
@@ -142,6 +143,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Dialogs />
       <CookieNotice />
       <DoneCheck />
+      <Toaster />
     </div>
   );
 }

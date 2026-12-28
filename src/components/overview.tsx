@@ -1,4 +1,5 @@
 import { Board } from "~/components/board";
+import { Decode, Rolling, still } from "~/components/fx";
 import { Icon } from "~/components/icons";
 import { Ridges } from "~/components/ridges";
 import { useWorkspace } from "~/components/workspace";
@@ -35,14 +36,28 @@ export function Overview() {
             })}
             </span>
           </p>
-          <h1>A clear view of what’s ahead.</h1>
+          <h1>
+            <Decode text="A clear view of what’s ahead." />
+          </h1>
           <p className="sub">Your deadlines. Your commitments. No loose ends.</p>
         </div>
         <button type="button" className="btn" onClick={() => setDialog({ kind: "add" })}>
           + Add obligation
         </button>
       </div>
-      <div className="hero">
+      <div
+        className="hero"
+        onPointerMove={(e) => {
+          if (e.pointerType !== "mouse" || still()) return;
+          const box = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty("--px", String((e.clientX - box.left) / box.width - 0.5));
+          e.currentTarget.style.setProperty("--py", String((e.clientY - box.top) / box.height - 0.5));
+        }}
+        onPointerLeave={(e) => {
+          e.currentTarget.style.removeProperty("--px");
+          e.currentTarget.style.removeProperty("--py");
+        }}
+      >
         <Ridges />
         <div className="herotext">
           <p className="kicker">Clarity. Commitment. Consistency.</p>
@@ -62,7 +77,7 @@ export function Overview() {
         {stats.map((s) => (
           <div key={s.label} className="card stat">
             <span>{s.label}</span>
-            <b>{count(s.n)}</b>
+            <b>{ready ? <Rolling value={s.n} format={count} /> : "–"}</b>
             <small>↗ {s.note}</small>
             <i>
               <Icon name={s.icon} />

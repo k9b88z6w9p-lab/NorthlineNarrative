@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { celebrate } from "~/components/done-check";
+import { toast } from "~/components/fx";
 import { daysUntil, fromISO, type Category, type Obligation } from "~/lib/demo";
 import type { Response } from "~/lib/engine";
 import {
@@ -107,7 +108,11 @@ function useStore() {
         return "Something went wrong. Please try again.";
       }
     },
-    setReminders: (on: boolean) => sync(() => setReminders({ data: { on } })),
+    setReminders: async (on: boolean) => {
+      const saved = await sync(() => setReminders({ data: { on } }));
+      if (saved) toast(on ? "Email reminders on" : "Email reminders off");
+      return saved;
+    },
     busy,
     saveError,
     dialog,
@@ -118,7 +123,11 @@ function useStore() {
     responses: Object.fromEntries(
       items.flatMap((i) => (i.response ? [[i.id, i.response]] : []))
     ) as Record<string, Response>,
-    add: (input: NewItem) => sync(() => createItem({ data: input })),
+    add: async (input: NewItem) => {
+      const saved = await sync(() => createItem({ data: input }));
+      if (saved && state?.account.canEdit) toast("Added to your calendar");
+      return saved;
+    },
     respond: async (id: string, response: Response) => {
       const saved = await sync(() => respondToItem({ data: { id, response } }));
       // The server leaves a view-only account unchanged, which the dialog already explains.

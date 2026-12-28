@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { celebrate } from "~/components/done-check";
+import { Decode, Rolling, still, toast } from "~/components/fx";
 import { daysUntil, fmtLong, fromISO, toISO, today } from "~/lib/demo";
 import { moneyTotals, rand, SETTLED, toCsv, TOOLS, type Kind, type NewEntry } from "~/lib/records";
 import { toolAction, type ToolState } from "~/server/tools";
@@ -28,7 +29,11 @@ export function ToolPage({ kind }: { kind: Kind }) {
       setState(next);
       const error = next.access === "ok" ? (next.error ?? null) : null;
       setFailed(error);
-      if (change.finish && !error && next.access === "ok") celebrate();
+      if (!error && next.access === "ok") {
+        if (change.finish) celebrate();
+        if (change.add) toast(`Added to ${tool.name.toLowerCase()}`);
+        if (change.remove) toast("Deleted");
+      }
       return !error;
     } catch {
       setFailed("Could not reach the database. Please try again.");
@@ -47,6 +52,22 @@ export function ToolPage({ kind }: { kind: Kind }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (await send({ add: form })) setForm({ ...blank, detail: form.detail });
+  }
+
+  /** The row folds away first, and comes back if the delete did not happen. */
+  async function remove(id: string, row: HTMLElement | null) {
+    const fold =
+      row && !still()
+        ? row.animate(
+            [
+              { height: `${row.offsetHeight}px`, opacity: 1 },
+              { height: "0px", opacity: 0, paddingTop: 0, paddingBottom: 0 },
+            ],
+            { duration: 280, easing: "ease-in", fill: "forwards" }
+          )
+        : null;
+    await fold?.finished;
+    if (!(await send({ remove: id }))) fold?.cancel();
   }
 
   function download() {
@@ -70,7 +91,9 @@ export function ToolPage({ kind }: { kind: Kind }) {
     <div className="view">
       <div>
         <p className="eyebrow">Your business</p>
-        <h1>{tool.name}</h1>
+        <h1>
+          <Decode text={tool.name} />
+        </h1>
         <p className="sub">{tool.sub}</p>
       </div>
       {!state ? (
@@ -104,7 +127,9 @@ export function ToolPage({ kind }: { kind: Kind }) {
               ).map(([label, cents]) => (
                 <div key={label} className="card">
                   <dt>{label}</dt>
-                  <dd>{rand(cents)}</dd>
+                  <dd>
+                    <Rolling value={cents} format={rand} />
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -210,8 +235,9 @@ export function ToolPage({ kind }: { kind: Kind }) {
                         className="ghost"
                         disabled={busy}
                         aria-label={`Delete ${r.title}`}
-                        onClick={() => {
-                          if (window.confirm(`Delete “${r.title}”? This cannot be undone.`)) void send({ remove: r.id });
+                        onClick={(e) => {
+                          const row = e.currentTarget.closest("li");
+                          if (window.confirm(`Delete “${r.title}”? This cannot be undone.`)) void remove(r.id, row);
                         }}
                       >
                         Delete
