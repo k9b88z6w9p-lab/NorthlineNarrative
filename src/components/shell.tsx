@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { CookieNotice } from "~/components/cookie-notice";
 import { Dialogs } from "~/components/dialogs";
 import { DoneCheck } from "~/components/done-check";
+import { Front } from "~/components/front";
 import { Toaster } from "~/components/fx";
 import { Icon } from "~/components/icons";
 import { PLANS, TEAM_SIZE } from "~/lib/plans";
@@ -20,7 +21,6 @@ const NAV = [
   { to: "/staff-documents", label: "Staff documents", icon: "doc" },
   { to: "/money", label: "Money", icon: "money" },
   { to: "/tasks", label: "Team tasks", icon: "layers" },
-  { to: "/tour", label: "Tour", icon: "mount" },
   { to: "/subscription", label: "Subscription", icon: "card" },
 ] as const;
 
@@ -28,7 +28,6 @@ const TITLES: Record<string, string> = {
   "/": "Overview",
   "/calendar": "Obligation calendar",
   "/fleet": "Fleet",
-  "/tour": "Tour",
   "/staff-documents": "Staff documents",
   "/money": "Money",
   "/tasks": "Team tasks",
@@ -45,9 +44,19 @@ export function Shell({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const path = useLocation({ select: (l) => l.pathname });
   const { items, responses, setDialog, saveError, dialog, account } = useWorkspace();
-  const initials = account?.email?.slice(0, 2).toUpperCase() ?? "NN";
+  const initials = account?.email?.slice(0, 2).toUpperCase();
   const nudges = buildFeed(items, responses).filter((n) => n.state !== "done").length;
   const close = () => setMenu(false);
+
+  // Sign-in is the front door: the workspace only appears once someone is signed in.
+  if (!account?.email) {
+    return (
+      <>
+        <Front path={path}>{children}</Front>
+        <CookieNotice />
+      </>
+    );
+  }
 
   return (
     <div onKeyDown={(e) => e.key === "Escape" && close()}>
@@ -76,7 +85,7 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         {/* Subscribers don't need to be sold the plan. */}
-        {account && !account.paidUntil && (
+        {!account.paidUntil && (
           <div className="promo">
             <p className="kick">Personal or business.</p>
             <p className="num">
@@ -94,7 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         <Link to="/account" className="navlink" onClick={close}>
           <Icon name="shield" />
-          {account?.email ? "My account" : "Sign in"}
+          My account
         </Link>
         <Link to="/contact" className="navlink" onClick={close}>
           <Icon name="help" />
@@ -130,7 +139,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
           <Link to="/account" className="chip">
             <span>{initials}</span>
-            {account?.email ? "My workspace" : "Sign in"}
+            My workspace
           </Link>
         </header>
         <main id="content" tabIndex={-1}>

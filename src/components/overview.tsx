@@ -1,28 +1,22 @@
-import { Link } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
 
-import { Board } from "~/components/board";
-import { Decode, Rolling, still } from "~/components/fx";
+import { Decode, still } from "~/components/fx";
 import { Icon } from "~/components/icons";
 import { Ridges } from "~/components/ridges";
-import { useWorkspace } from "~/components/workspace";
+import { Accordion, Ascii, BeforeAfter, Dither, Exploded, Gooey, Liquid, Particles, Spiral } from "~/components/showpieces";
 import { today } from "~/lib/demo";
 
-export function Overview() {
-  const { open, done, ready, setDialog } = useWorkspace();
-  const week = open.filter((i) => i.days >= 0 && i.days <= 7).length;
-  const overdue = open.filter((i) => i.days < 0).length;
-  const count = (n: number) => (ready ? String(n).padStart(2, "0") : "–");
-  const stats = [
-    { label: "Active obligations", n: open.length, note: "On your horizon", icon: "layers" },
-    {
-      label: "Due this week",
-      n: week,
-      note: overdue ? `${overdue} overdue as well` : "Keep these in focus",
-      icon: "clock",
-    },
-    { label: "Completed", n: done.length, note: "Commitments fulfilled", icon: "check" },
-  ] as const;
+function Piece({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="card piece">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
 
+export function Overview() {
+  const [playing, setPlaying] = useState(true);
   return (
     <div className="view">
       <div className="pagehead">
@@ -30,22 +24,47 @@ export function Overview() {
           <p className="eyebrow">
             <Icon name="cal" />
             <span suppressHydrationWarning>
-              {today().toLocaleDateString("en-GB", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
+              {today().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
             </span>
           </p>
           <h1>
-            <Decode text="A clear view of what’s ahead." />
+            <Decode text="Your five tools." />
           </h1>
-          <p className="sub">Your deadlines. Your commitments. No loose ends.</p>
+          <p className="sub">The examples on this page are made up.</p>
         </div>
-        <button type="button" className="btn" onClick={() => setDialog({ kind: "add" })}>
-          + Add obligation
+        <button type="button" className="ghost" aria-pressed={!playing} onClick={() => setPlaying(!playing)}>
+          {playing ? "Pause motion" : "Play motion"}
         </button>
+      </div>
+      <section className="card">
+        <h2 className="sr-only">Five tools</h2>
+        <Spiral playing={playing} />
+      </section>
+      <Piece title="Open a tool">
+        <Accordion />
+      </Piece>
+      <Piece title="From scattered to sorted">
+        <BeforeAfter />
+      </Piece>
+      <Piece title="What one reminder holds">
+        <Exploded />
+      </Piece>
+      <Piece title="Run your eye over it">
+        <Liquid text="Every date in view." />
+      </Piece>
+      <div className="duo2">
+        <Piece title="Our mark">
+          <Particles playing={playing} />
+        </Piece>
+        <Piece title="The horizon">
+          <Ascii playing={playing} />
+        </Piece>
+        <Piece title="Clear the clutter">
+          <Dither />
+        </Piece>
+        <Piece title="Ready when you are">
+          <Gooey />
+        </Piece>
       </div>
       <div
         className="hero"
@@ -73,23 +92,7 @@ export function Overview() {
             <br />A clear line of sight to everything you have to do.
           </p>
         </div>
-        <Link to="/tour" className="herolink">
-          Your next chapter starts here ↗
-        </Link>
       </div>
-      <div className="stats">
-        {stats.map((s) => (
-          <div key={s.label} className="card stat">
-            <span>{s.label}</span>
-            <b>{ready ? <Rolling value={s.n} format={count} /> : "–"}</b>
-            <small>↗ {s.note}</small>
-            <i>
-              <Icon name={s.icon} />
-            </i>
-          </div>
-        ))}
-      </div>
-      <Board />
     </div>
   );
 }

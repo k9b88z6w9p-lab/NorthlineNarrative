@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Board } from "~/components/board";
-import { Decode } from "~/components/fx";
+import { Decode, Rolling } from "~/components/fx";
+import { Icon } from "~/components/icons";
 import { RailLegend, TimelineRail } from "~/components/timeline";
 import { useWorkspace } from "~/components/workspace";
 import { WINDOW_DAYS, fmtLong, fromISO } from "~/lib/demo";
@@ -12,8 +13,22 @@ export const Route = createFileRoute("/calendar")({
 });
 
 function CalendarPage() {
-  const { items, open, ready, busy, clear, setDialog, account } = useWorkspace();
+  const { items, open, done, ready, busy, clear, setDialog, account } = useWorkspace();
   const soon = open.filter((i) => i.days <= WINDOW_DAYS);
+  const week = open.filter((i) => i.days >= 0 && i.days <= 7).length;
+  const overdue = open.filter((i) => i.days < 0).length;
+  const count = (n: number) => (ready ? String(n).padStart(2, "0") : "–");
+  const stats = [
+    { label: "Active obligations", n: open.length, note: "On your horizon", icon: "layers" },
+    {
+      label: "Due this week",
+      n: week,
+      note: overdue ? `${overdue} overdue as well` : "Keep these in focus",
+      icon: "clock",
+    },
+    { label: "Completed", n: done.length, note: "Commitments fulfilled", icon: "check" },
+  ] as const;
+
   return (
     <div className="view">
       <div className="pagehead">
@@ -27,6 +42,18 @@ function CalendarPage() {
         <button type="button" className="btn" onClick={() => setDialog({ kind: "add" })}>
           + Add obligation
         </button>
+      </div>
+      <div className="stats">
+        {stats.map((s) => (
+          <div key={s.label} className="card stat">
+            <span>{s.label}</span>
+            <b>{ready ? <Rolling value={s.n} format={count} /> : "–"}</b>
+            <small>↗ {s.note}</small>
+            <i>
+              <Icon name={s.icon} />
+            </i>
+          </div>
+        ))}
       </div>
       <Board />
       <section className="card">
