@@ -13,7 +13,7 @@ import { addItem, clearItems, listItems, openWorkspace, respond, type Query } fr
 
 async function fresh(): Promise<Query> {
   const db = new PGlite();
-  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql", "0005_teams_trials.sql", "0006_records.sql"])
+  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql", "0005_teams_trials.sql", "0006_records.sql", "0007_assign.sql"])
     await db.exec(readFileSync(`db/migrations/${name}`, "utf8"));
   await db.exec(`create schema neon_auth;
     create table neon_auth."user" (id uuid primary key, email text, banned boolean);

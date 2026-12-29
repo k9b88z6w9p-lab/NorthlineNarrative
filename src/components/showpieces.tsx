@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 
 import { still } from "~/components/fx";
 import { Icon } from "~/components/icons";
+import { ToolLink } from "~/components/warp";
 
 export const TOOL_CARDS = [
   { to: "/calendar", name: "Calendar", icon: "cal", line: "Every date you must not miss, on one calendar." },
@@ -249,9 +250,9 @@ export function Accordion() {
   return (
     <div className="accordion">
       {TOOL_CARDS.map((t, i) => (
-        <Link
+        <ToolLink
           key={t.to}
-          to={t.to}
+          tool={t}
           className={i === open ? "open" : ""}
           onPointerEnter={() => setOpen(i)}
           onFocus={() => setOpen(i)}
@@ -259,7 +260,7 @@ export function Accordion() {
           <Icon name={t.icon} />
           <strong>{t.name}</strong>
           <span>{t.line}</span>
-        </Link>
+        </ToolLink>
       ))}
     </div>
   );

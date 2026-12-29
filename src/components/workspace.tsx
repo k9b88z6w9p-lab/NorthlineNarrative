@@ -14,13 +14,19 @@ import {
   createItem,
   getState,
   respondToItem,
+  sendItem,
   setReminders,
   signOut,
   type State,
 } from "~/server/api";
 import type { NewItem } from "~/server/store";
 
-export type Item = Obligation & { due: string; response: Response | null };
+export type Item = Obligation & {
+  due: string;
+  response: Response | null;
+  assignee: string | null;
+  forMe: boolean;
+};
 
 export type Dialog =
   | { kind: "add"; date?: string }
@@ -65,6 +71,8 @@ function useStore() {
     days: daysUntil(fromISO(r.due)!),
     due: r.due,
     response: r.response,
+    assignee: r.assignee,
+    forMe: r.forMe,
     detail: r.detail || (r.owner === "Unassigned" ? "No owner assigned" : "Saved"),
     amount: r.amount ?? undefined,
     reference: r.reference ?? undefined,
@@ -125,13 +133,18 @@ function useStore() {
     ) as Record<string, Response>,
     add: async (input: NewItem) => {
       const saved = await sync(() => createItem({ data: input }));
-      if (saved && state?.account.canEdit) toast("Added to your calendar");
+      if (saved && state?.account.canEdit) toast(input.assignee ? "Added and sent" : "Added to your calendar");
       return saved;
     },
     respond: async (id: string, response: Response) => {
       const saved = await sync(() => respondToItem({ data: { id, response } }));
       // The server leaves a view-only account unchanged, which the dialog already explains.
       if (saved && response === "done" && state?.account.canEdit) celebrate();
+      return saved;
+    },
+    send: async (id: string, to: string | null) => {
+      const saved = await sync(() => sendItem({ data: { id, to } }));
+      if (saved) toast(to ? "Sent" : "Taken back");
       return saved;
     },
     clear: () => sync(() => clearAll()),

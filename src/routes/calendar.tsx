@@ -55,6 +55,23 @@ function CalendarPage() {
           </div>
         ))}
       </div>
+      {open.some((i) => i.forMe) && (
+        <section className="card sent">
+          <h2>Sent to you</h2>
+          {open
+            .filter((i) => i.forMe)
+            .map((i) => (
+              <button type="button" key={i.id} className="row" onClick={() => setDialog({ kind: "item", id: i.id })}>
+                <strong>{i.title}</strong>
+                <small>
+                  {fmtLong(fromISO(i.due)!)}
+                  {i.response ? " · You are on it" : ""}
+                </small>
+                <span className="arr">›</span>
+              </button>
+            ))}
+        </section>
+      )}
       <Board />
       <section className="card">
         <div className="cardhead">

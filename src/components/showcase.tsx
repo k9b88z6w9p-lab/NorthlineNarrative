@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from "react";
 
 import { still } from "~/components/fx";
 import { Icon } from "~/components/icons";
+import { ToolLink } from "~/components/warp";
 
 export const CHAPTERS = [
-  { word: "Dates", name: "Obligation calendar", icon: "cal", text: "Every date you have committed to, in one list and on one calendar." },
-  { word: "Fleet", name: "Fleet", icon: "truck", text: "Licence discs, roadworthy tests, services and permits for your vehicles." },
-  { word: "Papers", name: "Staff documents", icon: "doc", text: "Permits, certificates, contracts and leave dates." },
-  { word: "Money", name: "Money", icon: "money", text: "Invoices, bills, income and expenses, with totals in rand." },
-  { word: "Tasks", name: "Team tasks", icon: "layers", text: "Who must do what, and by when." },
+  { word: "Dates", name: "Obligation calendar", to: "/calendar", icon: "cal", text: "Every date you have committed to, in one list and on one calendar." },
+  { word: "Fleet", name: "Fleet", to: "/fleet", icon: "truck", text: "Licence discs, roadworthy tests, services and permits for your vehicles." },
+  { word: "Papers", name: "Staff documents", to: "/staff-documents", icon: "doc", text: "Permits, certificates, contracts and leave dates." },
+  { word: "Money", name: "Money", to: "/money", icon: "money", text: "Invoices, bills, income and expenses, with totals in rand." },
+  { word: "Tasks", name: "Team tasks", to: "/tasks", icon: "layers", text: "Who must do what, and by when." },
 ] as const;
 
 type Scene = ReturnType<typeof import("./scene").createScene>;
@@ -77,7 +78,8 @@ export function Drift({ playing }: { playing: boolean }) {
   return <canvas ref={canvas} className="drift" aria-hidden="true" />;
 }
 
-export function Showcase({ playing }: { playing: boolean }) {
+/** `linked` makes each scene open its tool; signed-out visitors have nowhere to go yet. */
+export function Showcase({ playing, linked = false }: { playing: boolean; linked?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const track = () => {
@@ -119,9 +121,19 @@ export function Showcase({ playing }: { playing: boolean }) {
       <div className="chapters">
         {CHAPTERS.map((c) => (
           <article key={c.name}>
+            {linked && (
+              <ToolLink tool={c} className="hit">
+                <span className="sr-only">Open {c.name}</span>
+              </ToolLink>
+            )}
             <div>
               <h3>{c.name}</h3>
               <p>{c.text}</p>
+              {linked && (
+                <span className="openit" aria-hidden="true">
+                  Open {c.name}
+                </span>
+              )}
             </div>
           </article>
         ))}

@@ -31,42 +31,50 @@ export async function dueReminders(q: Query): Promise<Reminder[]> {
        where s.paid_until + 4 >= ${TODAY}
      ),
      due_items as (
-       select workspace_id, title, owner, due_date, false as owner_only
+       select workspace_id, title, owner, due_date, false as owner_only,
+         assignee_id, assignee_notified_at
        from obligations where done_at is null
        union all
        select workspace_id, case when detail = '' then title else title || ' (' || detail || ')' end,
          case when person = '' or kind = 'money' then 'Unassigned' else person end, due_date,
-         kind in ('money', 'staffdoc')
+         kind in ('money', 'staffdoc'), null::uuid, null::timestamptz
        from records where done_at is null
      )
      select u.id::text as user_id, u.email, o.title, o.owner,
-       to_char(o.due_date, 'DD Mon YYYY') as due, o.due_date - ${TODAY} as days
+       to_char(o.due_date, 'DD Mon YYYY') as due, o.due_date - ${TODAY} as days,
+       coalesce(o.assignee_id = p.user_id and o.assignee_notified_at is null, false) as fresh
      from people p
      join neon_auth."user" u on u.id = p.user_id
      join consents c on c.user_id = p.user_id and c.email_reminders
      join workspaces w on w.user_id = p.owner_id
      join due_items o on o.workspace_id = w.id
      where (not o.owner_only or p.user_id = p.owner_id)
+       and (o.assignee_id is null or p.user_id in (o.assignee_id, p.owner_id))
        and not exists (select 1 from reminder_log l where l.user_id = p.user_id and l.sent_on = ${TODAY})
      order by u.email, o.due_date`
   );
   const byUser = new Map<string, typeof rows>();
   for (const row of rows) {
-    if (!SEND_ON.includes(Number(row.days))) continue;
+    if (!row.fresh && !SEND_ON.includes(Number(row.days))) continue;
     const id = String(row.user_id);
     byUser.set(id, [...(byUser.get(id) ?? []), row]);
   }
   return [...byUser].map(([userId, items]) => ({
     userId,
     to: String(items[0].email),
-    subject:
-      items.length === 1
+    subject: items.some((i) => i.fresh)
+      ? items.length === 1
+        ? `${items[0].title} was sent to you`
+        : "New work was sent to you"
+      : items.length === 1
         ? `${items[0].title} is ${when(Number(items[0].days))}`
         : `${items.length} obligations need your attention`,
     body: [
       "Here is what needs your attention:",
       "",
-      ...items.map((i) => `- ${i.title}: ${when(Number(i.days))} (${i.due}), owner: ${i.owner}`),
+      ...items.map(
+        (i) => `- ${i.fresh ? "Sent to you: " : ""}${i.title}: ${when(Number(i.days))} (${i.due}), owner: ${i.owner}`
+      ),
       "",
       "Mark items done at https://northline-narrative-online.onrender.com",
       "",
@@ -79,6 +87,11 @@ export async function dueReminders(q: Query): Promise<Reminder[]> {
 }
 
 export async function markSent(q: Query, userIds: string[]): Promise<void> {
-  for (const id of userIds)
+  for (const id of userIds) {
     await q(`insert into reminder_log (user_id, sent_on) values ($1, ${TODAY}) on conflict do nothing`, [id]);
+    await q(
+      "update obligations set assignee_notified_at = now() where assignee_id = $1 and assignee_notified_at is null",
+      [id]
+    );
+  }
 }

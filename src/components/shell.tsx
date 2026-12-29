@@ -9,6 +9,7 @@ import { Toaster } from "~/components/fx";
 import { Icon } from "~/components/icons";
 import { PLANS, TEAM_SIZE } from "~/lib/plans";
 import { LegalLinks } from "~/components/legal";
+import { Warp } from "~/components/warp";
 import { useWorkspace } from "~/components/workspace";
 import { today } from "~/lib/demo";
 import { buildFeed } from "~/lib/engine";
@@ -154,6 +155,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Dialogs />
       <CookieNotice />
       <DoneCheck />
+      <Warp />
       <Toaster />
     </div>
   );

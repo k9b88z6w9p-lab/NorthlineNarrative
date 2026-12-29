@@ -23,6 +23,7 @@ import {
   teamOwner,
   trial,
 } from "./team";
+import { sendTo } from "./assign";
 import { database } from "./db";
 import { allow } from "./limit";
 import {
@@ -56,7 +57,7 @@ export type Account = {
   /** Set for staff: whose list this is. */
   memberOf: string | null;
 };
-export type State = { rows: Row[]; account: Account };
+export type State = { rows: (Row & { forMe: boolean })[]; account: Account };
 
 /** The visitor's address as the host reports it. */
 const address = () =>
@@ -100,7 +101,7 @@ async function inWorkspace(
     await action(q, ws);
   }
   return {
-    rows: await listItems(q, ws),
+    rows: (await listItems(q, ws)).map((r) => ({ ...r, forMe: r.assignee !== null && r.assignee === user?.id })),
     account: {
       email: user?.email ?? null,
       paidUntil: until,
@@ -127,7 +128,30 @@ export const getState = createServerFn({ method: "POST" }).handler(() => inWorks
 
 export const createItem = createServerFn({ method: "POST" })
   .validator((input: NewItem) => input)
-  .handler(({ data }) => inWorkspace((q, ws) => addItem(q, ws, data), { paid: true }));
+  .handler(async ({ data }) => {
+    const sender = data.assignee ? await teamSender() : null;
+    return inWorkspace(
+      async (q, ws) => {
+        const id = await addItem(q, ws, data);
+        if (sender) await sendTo(q, sender, ws, id, data.assignee!);
+      },
+      { paid: true }
+    );
+  });
+
+/** Only the account owner may send work to staff; staff cannot send to each other. */
+async function teamSender(): Promise<string> {
+  const { q, user } = await signedIn();
+  if (!user || (await teamOwner(q, user.id))) throw new Error("Only the account owner can send to staff.");
+  return user.id;
+}
+
+export const sendItem = createServerFn({ method: "POST" })
+  .validator((input: { id: string; to: string | null }) => input)
+  .handler(async ({ data }) => {
+    const sender = await teamSender();
+    return inWorkspace((q, ws) => sendTo(q, sender, ws, data.id, data.to), { paid: true });
+  });
 
 export const respondToItem = createServerFn({ method: "POST" })
   .validator((input: { id: string; response: Response }) => input)

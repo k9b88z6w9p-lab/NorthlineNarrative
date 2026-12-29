@@ -78,8 +78,28 @@ function Locked() {
   );
 }
 
+/** The business owner's choice of who an obligation goes to. */
+function SendTo({ value, onChange, disabled }: { value: string; onChange: (id: string) => void; disabled?: boolean }) {
+  const { account } = useWorkspace();
+  return (
+    <label>
+      Send to
+      <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Nobody in particular</option>
+        {account?.team?.members.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.email}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function AddForm({ date: initial }: { date?: string }) {
-  const { add, busy, ready, items, saveError, setDialog } = useWorkspace();
+  const { add, busy, ready, items, saveError, setDialog, account } = useWorkspace();
+  const [assignee, setAssignee] = useState("");
+  const staff = account?.team?.members.length ?? 0;
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<Category>("Client");
   const [owner, setOwner] = useState("");
@@ -94,7 +114,7 @@ function AddForm({ date: initial }: { date?: string }) {
     if (!parsed) return setError("Pick a due date.");
     if (daysUntil(parsed) < 0) return setError("Pick a date from today onwards.");
     if (daysUntil(parsed) > MAX_DAYS_AHEAD) return setError("Pick a date within the next year.");
-    if (await add({ title: clean, category, owner, due: date })) setDialog(null);
+    if (await add({ title: clean, category, owner, due: date, assignee: assignee || undefined })) setDialog(null);
   }
 
   return (
@@ -118,6 +138,9 @@ function AddForm({ date: initial }: { date?: string }) {
               ))}
             </select>
           </label>
+          {staff > 0 ? (
+            <SendTo value={assignee} onChange={setAssignee} />
+          ) : (
           <label>
             Owner
             <input
@@ -135,6 +158,7 @@ function AddForm({ date: initial }: { date?: string }) {
                 ))}
             </datalist>
           </label>
+          )}
         </div>
         <label>
           Due
@@ -152,7 +176,7 @@ function AddForm({ date: initial }: { date?: string }) {
           </p>
         )}
         <button type="submit" className="btn" disabled={busy || !ready}>
-          Add to calendar
+          {assignee ? "Add and send" : "Add to calendar"}
         </button>
       </form>
     </Modal>
@@ -160,7 +184,7 @@ function AddForm({ date: initial }: { date?: string }) {
 }
 
 export function Dialogs() {
-  const { dialog, items, open, responses, saveError, account } = useWorkspace();
+  const { dialog, items, open, responses, saveError, account, send, busy } = useWorkspace();
   if (!dialog) return null;
   if (dialog.kind === "add")
     return account && !account.canEdit ? <Locked /> : <AddForm date={dialog.date} />;
@@ -174,6 +198,15 @@ export function Dialogs() {
           {item.category} · {fmtLong(fromISO(item.due)!)} · {item.owner}
         </p>
         <p className="muted">{item.detail}</p>
+        {item.forMe && <p className="pill">Sent to you</p>}
+        {item.assignee && !item.forMe && item.response !== "done" && (
+          <p className="muted">{item.response ? "They have said they are on it." : "Not acknowledged yet."}</p>
+        )}
+        {account?.canEdit && item.response !== "done" && Boolean(account.team?.members.length) && (
+          <div className="form">
+            <SendTo value={item.assignee ?? ""} disabled={busy} onChange={(to) => void send(item.id, to || null)} />
+          </div>
+        )}
         {saveError && <p className="error">{saveError}</p>}
         <Actions item={item} />
       </Modal>

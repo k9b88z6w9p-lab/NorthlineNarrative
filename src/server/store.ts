@@ -15,9 +15,10 @@ export type Row = {
   amount: string | null;
   reference: string | null;
   response: Response | null;
+  assignee: string | null;
 };
 
-export type NewItem = { title: string; category: string; owner: string; due: string };
+export type NewItem = { title: string; category: string; owner: string; due: string; assignee?: string };
 
 export const MAX_ITEMS = 5000;
 export const MAX_DAYS_AHEAD = 366;
@@ -47,7 +48,7 @@ export async function localWorkspaceId(q: Query): Promise<string | undefined> {
 export async function listItems(q: Query, ws: string): Promise<Row[]> {
   return (await q(
     `select id, title, party, category, owner, to_char(due_date, 'YYYY-MM-DD') as due,
-       detail, amount, reference,
+       detail, amount, reference, assignee_id::text as assignee,
        case when done_at is not null then 'done'
             when acknowledged_at is not null then 'acknowledged' end as response
      from obligations where workspace_id = $1 order by due_date, created_at`,
@@ -55,7 +56,7 @@ export async function listItems(q: Query, ws: string): Promise<Row[]> {
   )) as Row[];
 }
 
-export async function addItem(q: Query, ws: string, input: NewItem): Promise<void> {
+export async function addItem(q: Query, ws: string, input: NewItem): Promise<string> {
   const title = String(input.title ?? "").trim();
   const owner = String(input.owner ?? "").trim() || "Unassigned";
   if (title.length < 3 || title.length > 80) throw new Error("Use a name of 3 to 80 characters.");
@@ -69,11 +70,13 @@ export async function addItem(q: Query, ws: string, input: NewItem): Promise<voi
   if (days < 0 || days > MAX_DAYS_AHEAD) throw new Error("Pick a date within the next year.");
   const [count] = await q("select count(*)::int as n from obligations where workspace_id = $1", [ws]);
   if (Number(count.n) >= MAX_ITEMS) throw new Error("This workspace is full.");
+  const id = crypto.randomUUID();
   await q(
     `insert into obligations (id, workspace_id, title, category, owner, due_date)
      values ($1, $2, $3, $4, $5, $6)`,
-    [crypto.randomUUID(), ws, title, input.category, owner, input.due]
+    [id, ws, title, input.category, owner, input.due]
   );
+  return id;
 }
 
 export async function respond(q: Query, ws: string, id: string, response: Response): Promise<void> {

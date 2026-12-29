@@ -39,7 +39,7 @@ export function Overview() {
       </div>
       <section>
         <h2 className="sr-only">The five tools, one at a time</h2>
-        <Showcase playing={playing} />
+        <Showcase playing={playing} linked />
       </section>
       <section className="card">
         <h2 className="sr-only">Five tools</h2>

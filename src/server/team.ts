@@ -91,4 +91,10 @@ export async function joinTeam(q: Query, userId: string, code: string): Promise<
 /** Used by an owner to remove someone, or by a member to leave. */
 export async function removeMember(q: Query, ownerId: string, memberId: string): Promise<void> {
   await q("delete from team_members where owner_id = $1 and member_id = $2", [ownerId, memberId]);
+  // Anything sent to them stays on the list, no longer addressed to anyone.
+  await q(
+    `update obligations set assignee_id = null, owner = 'Unassigned'
+     where assignee_id = $2 and workspace_id in (select id from workspaces where user_id = $1)`,
+    [ownerId, memberId]
+  );
 }
