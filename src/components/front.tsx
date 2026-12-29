@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { AuthForm, type AuthMode } from "~/components/auth-form";
 import { still } from "~/components/fx";
 import { Icon } from "~/components/icons";
+import { Drift, Showcase } from "~/components/showcase";
 import { LegalLinks } from "~/components/legal";
 import { useWorkspace } from "~/components/workspace";
 import { today } from "~/lib/demo";
@@ -55,17 +56,10 @@ const EXAMPLE = [
   { day: 26, title: "Office lease renewal", tool: "Obligation calendar", when: "in 26 days" },
 ];
 
-const TOOLS = [
-  { name: "Obligation calendar", text: "Every date you have committed to, in one list and on one calendar." },
-  { name: "Fleet", text: "Licence discs, roadworthy tests, services and permits for your vehicles." },
-  { name: "Staff documents", text: "Permits, certificates, contracts and leave dates." },
-  { name: "Money", text: "Invoices, bills, income and expenses, with totals in rand." },
-  { name: "Team tasks", text: "Who must do what, and by when." },
-];
-
 function SignInScreen() {
   const { account, saveError } = useWorkspace();
   const [mode, setMode] = useState<AuthMode>("signin");
+  const [playing, setPlaying] = useState(true);
   const join = () => {
     setMode("signup");
     document.getElementById("account-card")?.scrollIntoView({ behavior: still() ? "auto" : "smooth", block: "center" });
@@ -73,6 +67,7 @@ function SignInScreen() {
   return (
     <div className="landing">
       <div className="signin">
+        <Drift playing={playing} />
         <div>
           <h1>
             Every obligation.
@@ -124,16 +119,14 @@ function SignInScreen() {
         <figcaption>An example with made-up entries.</figcaption>
       </figure>
 
-      <section className="band" aria-labelledby="tools-h">
-        <h2 id="tools-h">Five tools, one sign-in</h2>
-        <dl className="toollist">
-          {TOOLS.map((t) => (
-            <div key={t.name}>
-              <dt>{t.name}</dt>
-              <dd>{t.text}</dd>
-            </div>
-          ))}
-        </dl>
+      <section aria-labelledby="tools-h">
+        <div className="showhead">
+          <h2 id="tools-h">Five tools, one sign-in</h2>
+          <button type="button" className="ghost" aria-pressed={!playing} onClick={() => setPlaying(!playing)}>
+            {playing ? "Pause motion" : "Play motion"}
+          </button>
+        </div>
+        <Showcase playing={playing} />
       </section>
 
       <section className="band" aria-labelledby="price-h">

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Decode, still } from "~/components/fx";
 import { Icon } from "~/components/icons";
 import { Ridges } from "~/components/ridges";
+import { Showcase } from "~/components/showcase";
 import { Accordion, Ascii, BeforeAfter, Dither, Exploded, Gooey, Liquid, Particles, Spiral } from "~/components/showpieces";
 import { today } from "~/lib/demo";
 
@@ -36,6 +37,10 @@ export function Overview() {
           {playing ? "Pause motion" : "Play motion"}
         </button>
       </div>
+      <section>
+        <h2 className="sr-only">The five tools, one at a time</h2>
+        <Showcase playing={playing} />
+      </section>
       <section className="card">
         <h2 className="sr-only">Five tools</h2>
         <Spiral playing={playing} />
