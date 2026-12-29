@@ -123,17 +123,73 @@ export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift" |
     stage.add(h);
   });
 
-  // Small pieces that drift around. Positions come from a fixed pattern, not chance.
-  const shapes = [
-    new THREE.SphereGeometry(0.17, 32, 24),
-    new THREE.TorusGeometry(0.2, 0.07, 16, 40),
-    new RoundedBoxGeometry(0.3, 0.3, 0.3, 3, 0.07),
-  ];
-  const bits = Array.from({ length: kind === "stage" ? 18 : 12 }, (_, i) => {
-    const bit = mesh(shapes[i % 3], [chrome, satin, graphite][(i * 2) % 3]);
-    scene.add(bit);
-    return bit;
-  });
+  // Small pieces that drift around, each set matching its tool: dates, wheels, papers, coins, ticks.
+  const textures: THREE.Texture[] = [];
+  const dateTile = (day: number) => {
+    const art = document.createElement("canvas");
+    art.width = art.height = 128;
+    const ink = art.getContext("2d")!;
+    ink.fillStyle = "#eef0f4";
+    ink.fillRect(0, 0, 128, 128);
+    ink.fillStyle = "#23262d";
+    ink.fillRect(0, 0, 128, 32);
+    ink.font = "bold 66px system-ui, sans-serif";
+    ink.textAlign = "center";
+    ink.textBaseline = "middle";
+    ink.fillText(String(day), 64, 82);
+    const map = new THREE.CanvasTexture(art);
+    map.colorSpace = THREE.SRGBColorSpace;
+    textures.push(map);
+    const face = new THREE.MeshStandardMaterial({ map, metalness: 0.5, roughness: 0.35 });
+    return group(box(0.52, 0.52, 0.12, chrome), mesh(new THREE.PlaneGeometry(0.46, 0.46), face, 0, 0, 0.062));
+  };
+  const wheel = () => {
+    const hub = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 24), chrome);
+    hub.rotation.x = Math.PI / 2;
+    const g = group(mesh(new THREE.TorusGeometry(0.22, 0.09, 16, 36), graphite), hub);
+    for (let spoke = 0; spoke < 3; spoke++) {
+      const bar = box(0.34, 0.05, 0.05, satin, 0, 0, 0.02, 0.02);
+      bar.rotation.z = (spoke * Math.PI) / 3;
+      g.add(bar);
+    }
+    return g;
+  };
+  const sheet = () => {
+    const g = group(box(0.46, 0.6, 0.05, chrome, 0, 0, 0, 0.03));
+    [0.16, 0.05, -0.06, -0.17].forEach((y, line) =>
+      g.add(box(line === 3 ? 0.18 : 0.32, 0.038, 0.02, graphite, line === 3 ? -0.07 : 0, y, 0.035, 0.008)),
+    );
+    return g;
+  };
+  const coin = () => {
+    const face = new THREE.MeshStandardMaterial({ map: stamp, metalness: 0.85, roughness: 0.28 });
+    const disc = mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.08, 40), [chrome, face, face] as never);
+    disc.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+    return group(disc);
+  };
+  const tick = () => {
+    const disc = mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 36), chrome);
+    disc.rotation.x = Math.PI / 2;
+    const short = box(0.07, 0.17, 0.05, graphite, -0.07, -0.03, 0.07, 0.02);
+    short.rotation.z = 0.75;
+    const long = box(0.07, 0.3, 0.05, graphite, 0.05, 0.02, 0.07, 0.02);
+    long.rotation.z = -0.7;
+    return group(disc, short, long);
+  };
+  const dates = [1, 7, 15, 25, 31, 4].map(dateTile);
+  const kinds = [(i: number) => dates[i % dates.length], wheel(), sheet(), coin(), tick()].map((proto) =>
+    typeof proto === "function" ? proto : () => proto,
+  );
+  const count = kind === "stage" ? 18 : 12;
+  // The front page and the top of the Overview mix all five; the stage shows one set at a time.
+  const sets = (kind === "stage" ? [0, 1, 2, 3, 4] : [-1]).map((set) =>
+    Array.from({ length: count }, (_, i) => {
+      const piece = kinds[set < 0 ? i % 5 : set](i).clone();
+      piece.visible = set <= 0;
+      scene.add(piece);
+      return piece;
+    }),
+  );
 
   let width = 1;
   let height = 1;
@@ -157,6 +213,7 @@ export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift" |
           if (heroes[shown]) heroes[shown].visible = false;
           shown = frame.index;
           heroes[shown].visible = true;
+          sets.forEach((set, index) => set.forEach((piece) => (piece.visible = index === shown)));
           since = time;
         }
         const t = still ? 1 : Math.min(1, (time - since) / 0.7);
@@ -167,11 +224,14 @@ export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift" |
         stage.rotation.y = -0.55 + frame.local * 0.9 - (1 - ease) * 2.2 + pointer.x * 0.5;
         stage.rotation.x = 0.12 + pointer.y * 0.25;
       }
-      bits.forEach((bit, i) => {
+      (sets[kind === "stage" ? shown : 0] ?? []).forEach((bit, i) => {
+        // A gentle sway, so numbers and ticks stay readable.
+        const sway = () =>
+          bit.rotation.set(Math.sin(i + (still ? 0 : time * 0.5)) * 0.3, Math.sin(i * 2 + (still ? 0 : time * 0.6)) * 0.55, Math.sin(i * 3) * 0.3);
         if (kind === "band") {
           // Wide screens: a loose stream in the gap between the heading and the countdown.
           // Narrow screens: small pieces down the right-hand edge, clear of the words.
-          const along = (i + 0.5) / bits.length;
+          const along = (i + 0.5) / count;
           const wide = camera.aspect > 2.6;
           bit.scale.setScalar((1.5 + ((i * 7) % 5) * 0.4) * (wide ? 1 : 0.45));
           bit.position.set(
@@ -180,7 +240,7 @@ export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift" |
               (still ? 0 : Math.sin(time * 0.8 + i) * halfH * 0.07) - pointer.y * 0.1,
             ((i * 13) % 5) - 3,
           );
-          bit.rotation.set(i + (still ? 0 : time * 0.35), i * 2 + (still ? 0 : time * 0.25), 0);
+          sway();
           return;
         }
         const angle = i * 2.399;
@@ -193,7 +253,7 @@ export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift" |
           Math.sin(angle) * halfH * reach + bob - pointer.y * (i % 4) * 0.12,
           ((i * 13) % 7) - 4,
         );
-        bit.rotation.set(angle + (still ? 0 : time * 0.3), angle * 2 + (still ? 0 : time * 0.2), 0);
+        sway();
       });
       renderer.render(scene, camera);
     },
@@ -203,6 +263,7 @@ export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift" |
       });
       for (const m of [chrome, satin, graphite]) m.dispose();
       stamp.dispose();
+      textures.forEach((t) => t.dispose());
       environment.dispose();
       pmrem.dispose();
       renderer.dispose();
