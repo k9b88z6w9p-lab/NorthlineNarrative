@@ -17,7 +17,7 @@ export const Route = createRootRoute({
         content:
           "Your deadlines and commitments in one clear view.",
       },
-      { name: "theme-color", content: "#171b30" },
+      { name: "theme-color", content: "#050506" },
     ],
     // Ad review refuses a site with no favicon, so every site starts with one.
     links: [

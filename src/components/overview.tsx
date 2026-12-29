@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+
 import { Board } from "~/components/board";
 import { Decode, Rolling, still } from "~/components/fx";
 import { Icon } from "~/components/icons";
@@ -71,7 +73,9 @@ export function Overview() {
             <br />A clear line of sight to everything you have to do.
           </p>
         </div>
-        <span className="herolink">Your next chapter starts here ↗</span>
+        <Link to="/tour" className="herolink">
+          Your next chapter starts here ↗
+        </Link>
       </div>
       <div className="stats">
         {stats.map((s) => (

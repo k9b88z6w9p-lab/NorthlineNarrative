@@ -36,7 +36,7 @@ export function CategoryChip({ category }: { category: Category }) {
 }
 
 const AVATAR_TONES = [
-  "bg-[#E6EE9C]/20 text-[#CFC7FF] ring-[#E6EE9C]/30",
+  "bg-[#DFE3EA]/20 text-[#E4E6EC] ring-[#DFE3EA]/30",
   "bg-[#4CC9F0]/20 text-[#A7E6FA] ring-[#4CC9F0]/30",
   "bg-[#3DDC97]/20 text-[#A5EFCE] ring-[#3DDC97]/30",
   "bg-[#FFB020]/20 text-[#FFDCA0] ring-[#FFB020]/30",
@@ -98,7 +98,7 @@ export function TimelineRail({
         {/* axis */}
         <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/15" />
         {/* today */}
-        <div className="absolute inset-y-0 left-0 w-px bg-[#E6EE9C]/70" />
+        <div className="absolute inset-y-0 left-0 w-px bg-[#DFE3EA]/70" />
 
         {sorted.map((o) => {
           const pos = Math.min(99.4, Math.max(0.6, (o.days / WINDOW_DAYS) * 100));
@@ -120,7 +120,7 @@ export function TimelineRail({
               style={{ left: `${pos}%` }}
             >
               <span
-                className={`block rounded-full ring-2 ring-[#2a3457] transition ${meta.dot} ${
+                className={`block rounded-full ring-2 ring-[#16161a] transition ${meta.dot} ${
                   isSelected ? "h-4 w-4" : "h-2.5 w-2.5"
                 } group-hover:scale-125 ${isSelected ? "ring-white/40" : ""}`}
               />

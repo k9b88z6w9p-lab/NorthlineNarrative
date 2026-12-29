@@ -20,6 +20,7 @@ const NAV = [
   { to: "/staff-documents", label: "Staff documents", icon: "doc" },
   { to: "/money", label: "Money", icon: "money" },
   { to: "/tasks", label: "Team tasks", icon: "layers" },
+  { to: "/tour", label: "Tour", icon: "mount" },
   { to: "/subscription", label: "Subscription", icon: "card" },
 ] as const;
 
@@ -27,6 +28,7 @@ const TITLES: Record<string, string> = {
   "/": "Overview",
   "/calendar": "Obligation calendar",
   "/fleet": "Fleet",
+  "/tour": "Tour",
   "/staff-documents": "Staff documents",
   "/money": "Money",
   "/tasks": "Team tasks",
