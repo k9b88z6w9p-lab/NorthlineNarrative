@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 export type Frame = { index: number; local: number };
 
-export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift") {
+export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift" | "band") {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -168,6 +168,21 @@ export function createScene(canvas: HTMLCanvasElement, kind: "stage" | "drift") 
         stage.rotation.x = 0.12 + pointer.y * 0.25;
       }
       bits.forEach((bit, i) => {
+        if (kind === "band") {
+          // Wide screens: a loose stream in the gap between the heading and the countdown.
+          // Narrow screens: small pieces down the right-hand edge, clear of the words.
+          const along = (i + 0.5) / bits.length;
+          const wide = camera.aspect > 2.6;
+          bit.scale.setScalar((1.5 + ((i * 7) % 5) * 0.4) * (wide ? 1 : 0.45));
+          bit.position.set(
+            halfW * (wide ? -0.3 + along * 0.52 : 0.72 + ((i * 3) % 5) * 0.06) + pointer.x * (i % 4) * 0.15,
+            halfH * (wide ? Math.sin(i * 2.1) * 0.75 : 0.9 - along * 1.1) +
+              (still ? 0 : Math.sin(time * 0.8 + i) * halfH * 0.07) - pointer.y * 0.1,
+            ((i * 13) % 5) - 3,
+          );
+          bit.rotation.set(i + (still ? 0 : time * 0.35), i * 2 + (still ? 0 : time * 0.25), 0);
+          return;
+        }
         const angle = i * 2.399;
         // Behind the headline the pieces keep to the edges, away from the words.
         const reach = kind === "drift" ? 1.12 + ((i * 37) % 20) / 100 : 0.68 + ((i * 37) % 34) / 100;

@@ -16,7 +16,7 @@ export const CHAPTERS = [
 type Scene = ReturnType<typeof import("./scene").createScene>;
 
 /** Runs a three.js scene on a canvas while it is on screen. Returns false if 3D is not available. */
-function useScene(kind: "stage" | "drift", playing: boolean, track?: () => { index: number; local: number }) {
+function useScene(kind: "stage" | "drift" | "band", playing: boolean, track?: () => { index: number; local: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef(playing);
   live.current = playing;
@@ -73,8 +73,8 @@ function useScene(kind: "stage" | "drift", playing: boolean, track?: () => { ind
 }
 
 /** Chrome pieces drifting behind the front page headline. */
-export function Drift({ playing }: { playing: boolean }) {
-  const { canvas } = useScene("drift", playing);
+export function Drift({ playing, kind = "drift" }: { playing: boolean; kind?: "drift" | "band" }) {
+  const { canvas } = useScene(kind, playing);
   return <canvas ref={canvas} className="drift" aria-hidden="true" />;
 }
 
@@ -83,7 +83,9 @@ export function Showcase({ playing, linked = false }: { playing: boolean; linked
   const root = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const track = () => {
-    const box = root.current!.getBoundingClientRect();
+    // The page can change between frames, taking the element with it.
+    const box = root.current?.getBoundingClientRect();
+    if (!box) return { index: 0, local: 0 };
     const step = box.height / CHAPTERS.length;
     const at = Math.min(CHAPTERS.length - 0.001, Math.max(0, (window.innerHeight * 0.5 - box.top) / step));
     return { index: Math.floor(at), local: at % 1 };

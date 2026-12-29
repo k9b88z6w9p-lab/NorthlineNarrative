@@ -2,8 +2,9 @@ import { useState, type ReactNode } from "react";
 
 import { Decode, still } from "~/components/fx";
 import { Icon } from "~/components/icons";
+import { NextUp } from "~/components/next-up";
 import { Ridges } from "~/components/ridges";
-import { Showcase } from "~/components/showcase";
+import { Drift, Showcase } from "~/components/showcase";
 import { Accordion, Ascii, BeforeAfter, Dither, Exploded, Gooey, Liquid, Particles, Spiral } from "~/components/showpieces";
 import { today } from "~/lib/demo";
 
@@ -20,7 +21,8 @@ export function Overview() {
   const [playing, setPlaying] = useState(true);
   return (
     <div className="view">
-      <div className="pagehead">
+      <div className="pagehead ovhead">
+        <Drift kind="band" playing={playing} />
         <div>
           <p className="eyebrow">
             <Icon name="cal" />
@@ -32,10 +34,11 @@ export function Overview() {
             <Decode text="Your five tools." />
           </h1>
           <p className="sub">The examples on this page are made up.</p>
-        </div>
         <button type="button" className="ghost" aria-pressed={!playing} onClick={() => setPlaying(!playing)}>
           {playing ? "Pause motion" : "Play motion"}
         </button>
+        </div>
+        <NextUp />
       </div>
       <section>
         <h2 className="sr-only">The five tools, one at a time</h2>

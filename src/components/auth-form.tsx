@@ -19,7 +19,10 @@ export function AuthForm({ mode, setMode }: { mode: AuthMode; setMode: (mode: Au
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError(await signIn(mode, email, password, { acceptTerms, reminders }));
+    const problem = await signIn(mode, email, password, { acceptTerms, reminders });
+    // Start the workspace at the top, not wherever the sign-in form sat.
+    if (!problem) window.scrollTo(0, 0);
+    setError(problem);
     setPassword("");
     setBusy(false);
   }
