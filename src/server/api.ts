@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
+import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
 
 import type { Response } from "~/lib/engine";
 
@@ -24,6 +24,7 @@ import {
   trial,
 } from "./team";
 import { database } from "./db";
+import { allow } from "./limit";
 import {
   addItem,
   clearItems,
@@ -56,6 +57,11 @@ export type Account = {
   memberOf: string | null;
 };
 export type State = { rows: Row[]; account: Account };
+
+/** The visitor's address as the host reports it. */
+const address = () =>
+  getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+const TOO_MANY = "Too many attempts. Wait 15 minutes and try again.";
 
 const cookie = (maxAge: number) => ({
   httpOnly: true,
@@ -120,11 +126,11 @@ async function inWorkspace(
 export const getState = createServerFn({ method: "POST" }).handler(() => inWorkspace());
 
 export const createItem = createServerFn({ method: "POST" })
-  .inputValidator((input: NewItem) => input)
+  .validator((input: NewItem) => input)
   .handler(({ data }) => inWorkspace((q, ws) => addItem(q, ws, data), { paid: true }));
 
 export const respondToItem = createServerFn({ method: "POST" })
-  .inputValidator((input: { id: string; response: Response }) => input)
+  .validator((input: { id: string; response: Response }) => input)
   .handler(({ data }) =>
     inWorkspace((q, ws) => respond(q, ws, data.id, data.response), { paid: true })
   );
@@ -147,7 +153,7 @@ type Credentials = {
 
 /** Returns the new state, or a message to show under the form. */
 export const authenticate = createServerFn({ method: "POST" })
-  .inputValidator((input: Credentials) => input)
+  .validator((input: Credentials) => input)
   .handler(async ({ data }): Promise<{ state: State } | { error: string }> => {
     const base = process.env.NEON_AUTH_URL;
     if (!base) return { error: "Sign-in is not available yet." };
@@ -160,6 +166,8 @@ export const authenticate = createServerFn({ method: "POST" })
     const signup = data.mode === "signup";
     if (signup && data.acceptTerms !== true)
       return { error: "Please accept the terms and privacy policy to create an account." };
+    // Two limits: per account, so changing address does not help, and per address.
+    if (!allow(`email:${email}`, 10) || !allow(`ip:${address()}`, 30)) return { error: TOO_MANY };
     const reply = await fetch(`${base}/${signup ? "sign-up" : "sign-in"}/email`, {
       method: "POST",
       headers: {
@@ -197,7 +205,7 @@ export const authenticate = createServerFn({ method: "POST" })
   });
 
 export const setReminders = createServerFn({ method: "POST" })
-  .inputValidator((input: { on: boolean }) => input)
+  .validator((input: { on: boolean }) => input)
   .handler(async ({ data }) => {
     const q = await database();
     const user = await userFromToken(q, getCookie(SESSION));
@@ -217,16 +225,17 @@ export const beginTrial = createServerFn({ method: "POST" }).handler(async () =>
 });
 
 export const joinStaff = createServerFn({ method: "POST" })
-  .inputValidator((input: { code: string }) => input)
+  .validator((input: { code: string }) => input)
   .handler(async ({ data }): Promise<{ state: State } | { error: string }> => {
     const { q, user } = await signedIn();
     if (!user) return { error: "Sign in first." };
+    if (!allow(`code:${user.id}`, 10)) return { error: TOO_MANY };
     const error = await joinTeam(q, user.id, String(data.code ?? "").slice(0, 40));
     return error ? { error } : { state: await inWorkspace() };
   });
 
 export const changeTeam = createServerFn({ method: "POST" })
-  .inputValidator((input: { remove?: string; leave?: boolean; newCode?: boolean }) => input)
+  .validator((input: { remove?: string; leave?: boolean; newCode?: boolean }) => input)
   .handler(async ({ data }) => {
     const { q, user } = await signedIn();
     if (user) {

@@ -25,7 +25,7 @@ export type ToolState =
 type Change = { add?: NewEntry; finish?: string; remove?: string };
 
 export const toolAction = createServerFn({ method: "POST" })
-  .inputValidator((input: { kind: Kind } & Change) => input)
+  .validator((input: { kind: Kind } & Change) => input)
   .handler(async ({ data }): Promise<ToolState> => {
     const { kind } = data;
     if (!isKind(kind)) throw new Error("Unknown list.");

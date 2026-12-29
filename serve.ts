@@ -7,6 +7,8 @@
 // publish never collides with an already-running server. Every server on a box
 // runs as the same user (root, or the one unprivileged user of an untrusted
 // box), so the takeover needs no sudo, and an untrusted box has none.
+import { timingSafeEqual } from "node:crypto";
+
 import handler from "./dist/server/server.js";
 import { database } from "./src/server/db";
 import { dueReminders, markSent } from "./src/server/reminders";
@@ -29,6 +31,25 @@ const HOST = "0.0.0.0";
 const IDLE_TIMEOUT = 255;
 const CLIENT_DIR = `${import.meta.dir}/dist/client`;
 
+// Sent with every reply. Scripts and styles may only come from this site.
+const SECURITY_HEADERS: Record<string, string> = {
+  "content-security-policy":
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; " +
+    "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+};
+
+const secured = (reply: Response): Response => {
+  const headers = new Headers(reply.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  return new Response(reply.body, { status: reply.status, statusText: reply.statusText, headers });
+};
+
 // Free PORT; the loop waits for the socket to actually release before we bind.
 const freePort =
   `for _ in $(seq 1 25); do ` +
@@ -42,7 +63,9 @@ const freePort =
 // Called by the Google script in scripts/gmail-reminders.gs.
 const reminders = async (req: Request): Promise<Response> => {
   const key = process.env.REMINDER_KEY;
-  if (req.method !== "POST" || !key || req.headers.get("x-reminder-key") !== key)
+  const given = Buffer.from(req.headers.get("x-reminder-key") ?? "");
+  const expected = Buffer.from(key ?? "");
+  if (req.method !== "POST" || !key || given.length !== expected.length || !timingSafeEqual(given, expected))
     return new Response("Not found", { status: 404 });
   try {
     const q = await database();
@@ -55,21 +78,31 @@ const reminders = async (req: Request): Promise<Response> => {
   }
 };
 
+const route = async (req: Request): Promise<Response> => {
+  const { pathname } = new URL(req.url);
+  if (pathname === "/cron/reminders") return reminders(req);
+  if (pathname !== "/") {
+    const file = Bun.file(CLIENT_DIR + pathname);
+    if (await file.exists()) return new Response(file);
+  }
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the built server entry default-exports a Bun fetch handler, and the dist import is untyped.
+  return (handler as { fetch: (r: Request) => Response | Promise<Response> }).fetch(req);
+};
+
 const takeOverPort = async (): Promise<void> => {
   await Bun.$`sh -c ${freePort}`.quiet().nothrow();
   Bun.serve({
     port: PORT,
     hostname: HOST,
     idleTimeout: IDLE_TIMEOUT,
+    // Errors are logged, never shown with their details.
+    development: false,
+    error(error) {
+      console.error(error);
+      return secured(new Response("Something went wrong.", { status: 500 }));
+    },
     async fetch(req) {
-      const { pathname } = new URL(req.url);
-      if (pathname === "/cron/reminders") return reminders(req);
-      if (pathname !== "/") {
-        const file = Bun.file(CLIENT_DIR + pathname);
-        if (await file.exists()) return new Response(file);
-      }
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the built server entry default-exports a Bun fetch handler, and the dist import is untyped.
-      return (handler as { fetch: (r: Request) => Response | Promise<Response> }).fetch(req);
+      return secured(await route(req));
     },
   });
 };
