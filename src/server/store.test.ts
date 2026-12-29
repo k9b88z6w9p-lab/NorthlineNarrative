@@ -142,7 +142,9 @@ test("one free trial, and staff share a paid business list", async () => {
   const ws = await accountWorkspace(q, boss, undefined);
   await addItem(q, ws, { title: "Shared task", category: "Tax", owner: "", due: toISO(addDays(today(), 1)) });
   await recordTerms(q, staff, true);
-  expect((await dueReminders(q)).map((m) => m.to)).toEqual(["staff@b.co"]);
+  // Staff only hear about what was sent to them; the owner hears about the rest.
+  await recordTerms(q, boss, true);
+  expect((await dueReminders(q)).map((m) => m.to)).toEqual(["boss@b.co"]);
 
   for (let i = 0; i < 48; i++) expect(await joinTeam(q, await person(`s${i}@b.co`), code)).toBeNull();
   expect(await joinTeam(q, await person("eleventh@b.co"), code)).toContain("already has");
@@ -151,7 +153,7 @@ test("one free trial, and staff share a paid business list", async () => {
   expect(await teamCode(q, boss, true)).not.toBe(code);
   await removeMember(q, boss, staff);
   expect(await teamOwner(q, staff)).toBeNull();
-  expect(await dueReminders(q)).toHaveLength(0);
+  expect((await dueReminders(q)).map((m) => m.to)).toEqual(["boss@b.co"]);
 });
 
 test("the other tools keep to their own list, add money up and remind the right people", async () => {
@@ -194,9 +196,18 @@ test("the other tools keep to their own list, add money up and remind the right 
   expect(rand(-123456789)).toBe("-R1 234 567.89");
   expect(toCsv("task", [{ ...blank, title: '=HYPERLINK("x")', id: "1", amount: null, done: null }])).toContain(`"'=HYPERLINK(""x"")"`);
 
+  await addRecord(q, ws, "task", { ...blank, title: "Open shop", person: "Staff@b.co", due: toISO(today()) });
+  await addRecord(q, ws, "task", { ...blank, title: "Bank the cash", person: "boss@b.co", due: toISO(today()) });
+
   const mail = await dueReminders(q);
   const bodyFor = (email: string) => mail.find((m) => m.to === email)!.body;
   expect(bodyFor("boss@b.co")).toContain("Acme");
-  expect(bodyFor("staff@b.co")).toContain("NV 123 (Roadworthy)");
-  expect(bodyFor("staff@b.co")).not.toContain("Acme"); // money is for the owner only
+  expect(bodyFor("boss@b.co")).toContain("NV 123 (Roadworthy)");
+  expect(bodyFor("boss@b.co")).toContain("Bank the cash");
+  expect(bodyFor("boss@b.co")).not.toContain("Open shop"); // sent to staff, not overdue
+  // Each person gets only their own.
+  const staffMail = mail.find((m) => m.to === "staff@b.co")!;
+  expect(staffMail.subject).toBe("Your tasks today: 1");
+  expect(staffMail.body).toContain("Open shop");
+  for (const other of ["Bank the cash", "NV 123", "Acme"]) expect(staffMail.body).not.toContain(other);
 });

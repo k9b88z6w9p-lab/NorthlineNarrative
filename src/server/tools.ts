@@ -17,8 +17,10 @@ export type ToolState =
       rows: Entry[];
       canEdit: boolean;
       canDelete: boolean;
-      /** Names to suggest when assigning work. */
+      /** Teammates who can be assigned work. */
       people: string[];
+      /** The signed-in person's email address. */
+      me: string;
       error?: string;
     };
 
@@ -55,6 +57,9 @@ export const toolAction = createServerFn({ method: "POST" })
     } catch (e) {
       error = e instanceof Error ? e.message : "Nothing was changed.";
     }
-    const people = owner ? [] : (await teamMembers(q, user.id)).map((m) => m.email);
-    return { access: "ok", rows: await listRecords(q, ws, kind), canEdit, canDelete, people, error };
+    // Everyone on a team can send a task to anyone else on it.
+    const members = owner && kind !== "task" ? [] : (await teamMembers(q, payer)).map((m) => m.email);
+    const boss = owner?.email ?? user.email;
+    const people = kind === "task" && members.length ? [boss, ...members] : members;
+    return { access: "ok", rows: await listRecords(q, ws, kind), canEdit, canDelete, people, me: user.email, error };
   });

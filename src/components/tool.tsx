@@ -14,6 +14,25 @@ function status(days: number) {
   return days > 0 ? `Due in ${n} ${unit}` : `Overdue by ${n} ${unit}`;
 }
 
+/** The signed-in person's own tasks that are due now. */
+function Today({ rows }: { rows: { id: string; title: string; due: string }[] }) {
+  const due = rows.filter((r) => daysUntil(fromISO(r.due)!) <= 0);
+  if (!due.length) return null;
+  return (
+    <section className="card sent">
+      <h2>Your tasks today</h2>
+      <ul className="records">
+        {due.map((r) => (
+          <li key={r.id}>
+            <strong>{r.title}</strong>
+            <span className="pill">{status(daysUntil(fromISO(r.due)!))}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function ToolPage({ kind }: { kind: Kind }) {
   const tool = TOOLS[kind];
   const blank: NewEntry = { title: "", detail: tool.detail?.options[0] ?? "", person: "", amount: "", due: "" };
@@ -51,7 +70,8 @@ export function ToolPage({ kind }: { kind: Kind }) {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (await send({ add: form })) setForm({ ...blank, detail: form.detail });
+    // The next task is often for the same person, so keep them selected.
+    if (await send({ add: form })) setForm({ ...blank, detail: form.detail, person: kind === "task" ? form.person : "" });
   }
 
   /** The row folds away first, and comes back if the delete did not happen. */
@@ -151,7 +171,19 @@ export function ToolPage({ kind }: { kind: Kind }) {
                   {tool.title}
                   <input required minLength={2} maxLength={80} {...field("title")} />
                 </label>
-                {tool.person && (
+                {kind === "task" && state.people.length > 0 ? (
+                  <label>
+                    Send to
+                    <select {...field("person")}>
+                      <option value="">Nobody in particular</option>
+                      {state.people.map((p) => (
+                        <option key={p} value={p}>
+                          {p === state.me ? `${p} (me)` : p}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : tool.person && (
                   <label>
                     {tool.person}
                     <input maxLength={60} list={kind === "money" ? undefined : "people"} {...field("person")} />
@@ -191,6 +223,9 @@ export function ToolPage({ kind }: { kind: Kind }) {
               </p>
             )}
           </section>
+          {kind === "task" && (
+            <Today rows={state.rows.filter((r) => !r.done && r.person.toLowerCase() === state.me.toLowerCase())} />
+          )}
           <section className="card">
             <div className="listhead">
               <h2>Your list</h2>

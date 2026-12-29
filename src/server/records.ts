@@ -27,7 +27,8 @@ export async function addRecord(q: Query, ws: string, kind: Kind, input: NewEntr
   const person = tool.person ? text(input.person) : "";
   const amount = tool.amount ? text(input.amount).replace(",", ".") : "";
   if (title.length < 2 || title.length > 80) throw new Error("Use a name of 2 to 80 characters.");
-  if (person.length > 60) throw new Error("Use up to 60 characters.");
+  // A task may name a teammate by email address, which can be longer than a name.
+  if (person.length > (kind === "task" ? 200 : 60)) throw new Error("That name is too long.");
   if (tool.detail && !tool.detail.options.includes(detail)) throw new Error("Pick a type.");
   if (amount ? !/^\d{1,9}(\.\d{1,2})?$/.test(amount) : tool.amount?.required)
     throw new Error("Enter an amount such as 1500 or 1500.50.");
