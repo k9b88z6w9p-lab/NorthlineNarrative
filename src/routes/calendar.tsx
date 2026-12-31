@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { Board } from "~/components/board";
 import { Decode, Rolling } from "~/components/fx";
-import { Icon } from "~/components/icons";
 import { RailLegend, TimelineRail } from "~/components/timeline";
 import { useWorkspace } from "~/components/workspace";
 import { WINDOW_DAYS, fmtLong, fromISO } from "~/lib/demo";
@@ -17,23 +16,21 @@ function CalendarPage() {
   const soon = open.filter((i) => i.days <= WINDOW_DAYS);
   const week = open.filter((i) => i.days >= 0 && i.days <= 7).length;
   const overdue = open.filter((i) => i.days < 0).length;
-  const count = (n: number) => (ready ? String(n).padStart(2, "0") : "–");
+  const count = (n: number) => (ready ? String(n) : "–");
   const stats = [
-    { label: "Active obligations", n: open.length, note: "On your horizon", icon: "layers" },
+    { label: "Active obligations", n: open.length, note: "On your horizon" },
     {
       label: "Due this week",
       n: week,
       note: overdue ? `${overdue} overdue as well` : "Keep these in focus",
-      icon: "clock",
     },
-    { label: "Completed", n: done.length, note: "Commitments fulfilled", icon: "check" },
+    { label: "Completed", n: done.length, note: "Commitments fulfilled" },
   ] as const;
 
   return (
     <div className="view">
       <div className="pagehead">
         <div>
-          <p className="eyebrow">Plan ahead</p>
           <h1>
             <Decode text="Obligation calendar" />
           </h1>
@@ -43,15 +40,12 @@ function CalendarPage() {
           + Add obligation
         </button>
       </div>
-      <div className="stats">
+      <div className="card stats">
         {stats.map((s) => (
-          <div key={s.label} className="card stat">
+          <div key={s.label} className="stat">
             <span>{s.label}</span>
             <b>{ready ? <Rolling value={s.n} format={count} /> : "–"}</b>
-            <small>↗ {s.note}</small>
-            <i>
-              <Icon name={s.icon} />
-            </i>
+            <small>{s.note}</small>
           </div>
         ))}
       </div>
@@ -65,7 +59,7 @@ function CalendarPage() {
                 <strong>{i.title}</strong>
                 <small>
                   {fmtLong(fromISO(i.due)!)}
-                  {i.response ? " · You are on it" : ""}
+                  {i.response ? ", You are on it" : ""}
                 </small>
                 <span className="arr">›</span>
               </button>
@@ -102,8 +96,8 @@ function CalendarPage() {
           <button type="button" key={i.id} className="row" onClick={() => setDialog({ kind: "item", id: i.id })}>
             <strong className={i.response === "done" ? "struck" : undefined}>{i.title}</strong>
             <small>
-              {fmtLong(fromISO(i.due)!)} · {i.category} · {i.owner}
-              {i.response === "done" ? " · Done" : ""}
+              {fmtLong(fromISO(i.due)!)}, {i.category}, {i.owner}
+              {i.response === "done" ? ", Done" : ""}
             </small>
             <span className="arr">›</span>
           </button>

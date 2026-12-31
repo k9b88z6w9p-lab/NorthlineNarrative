@@ -77,9 +77,9 @@ export function BeforeAfter() {
     <div className="compare" style={{ "--at": `${at}%` } as CSSProperties}>
       <div className="after">
         <ul>
-          <li>Licence disc · 14 days · Sipho</li>
-          <li>Permit renewal · 21 days · Thandi</li>
-          <li>Invoice to collect · 3 days · Owner</li>
+          <li>Licence disc, 14 days, Sipho</li>
+          <li>Permit renewal, 21 days, Thandi</li>
+          <li>Invoice to collect, 3 days, Owner</li>
         </ul>
         <p>With one list</p>
       </div>
@@ -287,53 +287,6 @@ export function Ascii({ playing }: { playing: boolean }) {
   return (
     <div ref={ref}>
       <pre ref={pre} className="ascii" aria-hidden="true" />
-    </div>
-  );
-}
-
-/* 10. Dither explosion */
-export function Dither() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const burst = useRef(0);
-  const [round, setRound] = useState(0);
-  const dots = useRef<{ x: number; y: number; vx: number; vy: number }[]>([]);
-  if (!dots.current.length) {
-    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    for (let gy = 0; gy < 60; gy++)
-      for (let gx = 0; gx < 60; gx++) {
-        const nx = (gx - 30) / 29;
-        const ny = (gy - 30) / 29;
-        const d = Math.hypot(nx, ny);
-        // A lit sphere, turned into dots by ordered dithering.
-        const light = d > 1 ? 0 : Math.max(0, 0.15 + 0.85 * (-nx * 0.5 - ny * 0.6 + Math.sqrt(1 - d * d) * 0.6));
-        if (light * 16 > bayer[(gx % 4) + (gy % 4) * 4])
-          dots.current.push({ x: nx, y: ny, vx: nx + Math.random() - 0.5, vy: ny + Math.random() - 0.5 });
-      }
-  }
-  const ref = useFrames(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
-    const age = burst.current ? Math.min(1, (performance.now() - burst.current) / 1600) : 0;
-    const out = Math.sin(age * Math.PI) * 0.9; // flies out, then gathers again
-    ctx.clearRect(0, 0, 300, 300);
-    ctx.fillStyle = "#e3e6eb";
-    for (const d of dots.current)
-      ctx.fillRect(150 + (d.x + d.vx * out) * 100, 150 + (d.y + d.vy * out) * 100, 2.4, 2.4);
-  }, round > 0);
-  return (
-    <div ref={ref} className="dither">
-      <canvas ref={canvas} width={300} height={300} aria-hidden="true" />
-      <button
-        type="button"
-        className="ghost"
-        onClick={() => {
-          if (still()) return;
-          burst.current = performance.now();
-          setRound(round + 1);
-        }}
-      >
-        Burst it
-      </button>
     </div>
   );
 }

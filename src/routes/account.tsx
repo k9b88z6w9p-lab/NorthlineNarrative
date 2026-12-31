@@ -20,7 +20,6 @@ function AccountPage() {
   return (
     <div className="view">
       <div>
-        <p className="eyebrow">Account</p>
         <h1>My account</h1>
         <p className="sub">Your list follows your account to any device.</p>
       </div>
@@ -37,7 +36,7 @@ function AccountPage() {
         </p>
         {!account.paidUntil && (
           <Link to="/subscription" className="more">
-            View subscription ↗
+            View subscription
           </Link>
         )}
         <label className="check">

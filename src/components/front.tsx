@@ -70,9 +70,9 @@ function SignInScreen() {
         <Drift playing={playing} />
         <div>
           <h1>
-            Every obligation.
+            Know what is due
             <br />
-            Accounted for.
+            before it is late.
           </h1>
           <p className="lead">
             Licences, invoices, staff papers and tasks in one place, for South African people and businesses.

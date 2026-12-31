@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from "react";
 
 import { Decode, still } from "~/components/fx";
-import { Icon } from "~/components/icons";
 import { NextUp } from "~/components/next-up";
 import { Ridges } from "~/components/ridges";
 import { Drift, Showcase } from "~/components/showcase";
-import { Accordion, Ascii, BeforeAfter, Dither, Exploded, Gooey, Liquid, Particles, Spiral } from "~/components/showpieces";
+import { Accordion, Ascii, BeforeAfter, Exploded, Gooey, Liquid, Particles, Spiral } from "~/components/showpieces";
 import { today } from "~/lib/demo";
 
 function Piece({ title, children }: { title: string; children: ReactNode }) {
@@ -25,7 +24,6 @@ export function Overview() {
         <Drift kind="band" playing={playing} />
         <div>
           <p className="eyebrow">
-            <Icon name="cal" />
             <span suppressHydrationWarning>
               {today().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
             </span>
@@ -67,9 +65,6 @@ export function Overview() {
         <Piece title="The horizon">
           <Ascii playing={playing} />
         </Piece>
-        <Piece title="Clear the clutter">
-          <Dither />
-        </Piece>
         <Piece title="Ready when you are">
           <Gooey />
         </Piece>
@@ -89,15 +84,10 @@ export function Overview() {
       >
         <Ridges />
         <div className="herotext">
-          <p className="kicker">Clarity. Commitment. Consistency.</p>
           <p className="big">
-            Every obligation.
+            Know what is due
             <br />
-            <em>Accounted for.</em>
-          </p>
-          <p>
-            Set the date. Stay ahead. Own the outcome.
-            <br />A clear line of sight to everything you have to do.
+            before it is late.
           </p>
         </div>
       </div>

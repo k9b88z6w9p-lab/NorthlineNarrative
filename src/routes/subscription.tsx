@@ -29,12 +29,11 @@ function Subscription() {
     return (
       <div className="view">
         <div>
-          <p className="eyebrow">Your team</p>
           <h1>Your company handles the subscription.</h1>
           <p className="sub">You share the list of {account.memberOf}.</p>
         </div>
         <Link to="/account" className="more">
-          View your account ↗
+          View your account
         </Link>
       </div>
     );
@@ -42,7 +41,6 @@ function Subscription() {
     return (
       <div className="view">
         <div>
-          <p className="eyebrow">Thank you</p>
           <h1>Your subscription is active.</h1>
           <p className="sub">
             {PLANS[account.plan].name} plan, paid up to {fmtLong(fromISO(account.paidUntil)!)}.
@@ -50,29 +48,28 @@ function Subscription() {
         </div>
         <p>
           <a className="more" href={payUrl(account.plan)} target="_blank" rel="noopener noreferrer">
-            Pay next month with Yoco ({PLANS[account.plan].price}) ↗
+            Pay next month with Yoco ({PLANS[account.plan].price})
           </a>
         </p>
         {account.plan === "business" ? (
           <Link to="/account" className="more">
-            Add your staff ↗
+            Add your staff
           </Link>
         ) : (
           <p>
             <a className="more" href={payUrl("business")} target="_blank" rel="noopener noreferrer">
-              Move to Business for your staff ({PLANS.business.price}) ↗
+              Move to Business for your staff ({PLANS.business.price})
             </a>
           </p>
         )}
         <Link to="/contact" className="more">
-          Contact Northline ↗
+          Contact Northline
         </Link>
       </div>
     );
   return (
     <div className="view">
       <div>
-        <p className="eyebrow">A commitment to consistency</p>
         <h1>Choose your plan.</h1>
         <p className="sub">
           Personal at {PLANS.personal.price} a month, or Business at {PLANS.business.price} a month for your
@@ -143,7 +140,7 @@ function Subscription() {
           : "Create your account first, then pay with the same email."}
       </p>
       <Link to="/contact" className="more">
-        Questions? Contact Northline ↗
+        Questions? Contact Northline
       </Link>
     </div>
   );

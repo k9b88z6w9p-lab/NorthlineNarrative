@@ -26,6 +26,14 @@ const NAV = [
   { to: "/subscription", label: "Subscription", icon: "card" },
 ] as const;
 
+/** The pages a phone user reaches for most, within thumb's reach. */
+const DOCK = [
+  { to: "/", short: "Overview", icon: "grid" },
+  { to: "/calendar", short: "Calendar", icon: "cal" },
+  { to: "/money", short: "Money", icon: "money" },
+  { to: "/tasks", short: "Tasks", icon: "layers" },
+] as const;
+
 const TITLES: Record<string, string> = {
   "/": "Overview",
   "/calendar": "Obligation calendar",
@@ -82,7 +90,6 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link key={n.to} to={n.to} className="navlink" activeOptions={{ exact: true }} onClick={close}>
               <Icon name={n.icon} />
               {n.label}
-              <span className="arr">↗</span>
             </Link>
           ))}
         </nav>
@@ -99,7 +106,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {PLANS.business.price} / month.
             </p>
             <Link to="/subscription" onClick={close}>
-              View subscription <span>↗</span>
+              View subscription
             </Link>
           </div>
         )}
@@ -129,7 +136,6 @@ export function Shell({ children }: { children: ReactNode }) {
           <p className="crumb">
             Workspace <span>/</span> <b>{TITLES[path] ?? "Page"}</b>
           </p>
-          <p className="status">Personal workspace</p>
           <button
             type="button"
             className="bell"
@@ -153,6 +159,14 @@ export function Shell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <nav className="dock" aria-label="Shortcuts">
+        {DOCK.map((n) => (
+          <Link key={n.to} to={n.to} activeOptions={{ exact: true }}>
+            <Icon name={n.icon} />
+            {n.short}
+          </Link>
+        ))}
+      </nav>
       <Dialogs />
       <CookieNotice />
       <DoneCheck />

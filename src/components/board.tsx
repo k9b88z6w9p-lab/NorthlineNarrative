@@ -114,7 +114,7 @@ function Horizon() {
           </span>
           <strong>{i.title}</strong>
           <small>
-            {fmtLong(fromISO(i.due)!)} · {i.category}
+            {fmtLong(fromISO(i.due)!)}, {i.category}
           </small>
           <span className="arr">›</span>
         </button>
@@ -132,14 +132,14 @@ export function Board() {
       <aside aria-label="Nudges">
         <Horizon />
         <section className="card nudge">
-          <h3>A nudge. Not a choice.</h3>
+          <h3>Deadline nudges</h3>
           <p>
             Your obligations don’t wait. We bring approaching deadlines into focus, to help you stay
             ahead.
           </p>
           <div>
             <button type="button" className="link" onClick={() => setDialog({ kind: "feed" })}>
-              ● View in-site nudges
+              View in-site nudges
             </button>
             {account?.emailReminders ? (
               <span>Email reminders for subscribers</span>

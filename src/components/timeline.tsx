@@ -129,7 +129,7 @@ export function TimelineRail({
               >
                 <span className="block font-medium text-white">{o.title}</span>
                 <span className="block text-white/70">
-                  {fmtShort(addDays(today(), o.days))} · {o.days < 0 ? `${-o.days} days overdue` : `${o.days} days`} · {o.owner}
+                  {fmtShort(addDays(today(), o.days))}, {o.days < 0 ? `${-o.days} days overdue` : `${o.days} days`}, {o.owner}
                 </span>
               </span>
             </button>

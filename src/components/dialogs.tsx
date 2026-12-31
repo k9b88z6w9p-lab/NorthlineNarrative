@@ -64,13 +64,13 @@ function Locked() {
       <p className="muted">You can look around. Adding and updating items needs a subscription or a free trial.</p>
       <p>
         <Link to="/subscription" className="more" onClick={() => setDialog(null)}>
-          View subscription ↗
+          View subscription
         </Link>
       </p>
       {!account?.email && (
         <p>
           <Link to="/account" className="more" onClick={() => setDialog(null)}>
-            Already subscribed? Sign in ↗
+            Already subscribed? Sign in
           </Link>
         </p>
       )}
@@ -195,7 +195,7 @@ export function Dialogs() {
     return (
       <Modal key={item.id} title={item.title}>
         <p>
-          {item.category} · {fmtLong(fromISO(item.due)!)} · {item.owner}
+          {item.category}, {fmtLong(fromISO(item.due)!)}, {item.owner}
         </p>
         <p className="muted">{item.detail}</p>
         {item.forMe && <p className="pill">Sent to you</p>}

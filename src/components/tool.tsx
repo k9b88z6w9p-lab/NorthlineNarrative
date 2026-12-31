@@ -110,7 +110,6 @@ export function ToolPage({ kind }: { kind: Kind }) {
   return (
     <div className="view">
       <div>
-        <p className="eyebrow">Your business</p>
         <h1>
           <Decode text={tool.name} />
         </h1>
@@ -124,7 +123,7 @@ export function ToolPage({ kind }: { kind: Kind }) {
         <section className="card">
           <p>
             <Link to="/account" className="more">
-              Sign in or create an account to use {tool.name} ↗
+              Sign in or create an account to use {tool.name}
             </Link>
           </p>
         </section>
@@ -212,7 +211,7 @@ export function ToolPage({ kind }: { kind: Kind }) {
               <p>
                 You can look around. Adding and updating needs a subscription or a free trial.{" "}
                 <Link to="/subscription" className="more">
-                  View subscription ↗
+                  View subscription
                 </Link>
               </p>
             )}
@@ -242,7 +241,7 @@ export function ToolPage({ kind }: { kind: Kind }) {
                     <span className="small">
                       {[r.detail, r.person, r.amount && rand(Math.round(Number(r.amount) * 100)), fmtLong(fromISO(r.due)!)]
                         .filter(Boolean)
-                        .join(" · ")}
+                        .join(", ")}
                     </span>
                   </div>
                   <span className="pill">

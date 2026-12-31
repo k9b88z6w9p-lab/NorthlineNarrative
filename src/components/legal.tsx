@@ -45,7 +45,6 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
   return (
     <div className="view">
       <div>
-        <p className="eyebrow">Legal</p>
         <h1>{title}</h1>
         <p className="sub">Last updated 27 December 2026</p>
       </div>
