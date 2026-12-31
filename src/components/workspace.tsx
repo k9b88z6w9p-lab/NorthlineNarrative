@@ -39,6 +39,7 @@ function useStore() {
   const [state, setState] = useState<State | null>(null);
   const rows = state?.rows ?? null;
   const [busy, setBusy] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
 
@@ -81,6 +82,8 @@ function useStore() {
   return {
     ready: rows !== null,
     account: state?.account ?? null,
+    reveal,
+    endReveal: () => setReveal(false),
     /** Returns a message when sign-in fails, otherwise null. */
     signIn: async (
       mode: "signin" | "signup",
@@ -91,6 +94,8 @@ function useStore() {
       try {
         const result = await authenticate({ data: { mode, email, password, ...consent } });
         if ("error" in result) return result.error;
+        // Set together, so the workspace never flashes up before the logo.
+        setReveal(true);
         setState(result.state);
         return null;
       } catch {

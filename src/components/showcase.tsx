@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { still } from "~/components/fx";
 import { Icon } from "~/components/icons";
 import { ToolLink } from "~/components/warp";
+import { useWorkspace } from "~/components/workspace";
 
 export const CHAPTERS = [
   { word: "Dates", name: "Obligation calendar", to: "/calendar", icon: "cal", text: "Every date you have committed to, in one list and on one calendar." },
@@ -21,8 +22,11 @@ function useScene(kind: "stage" | "drift" | "band", playing: boolean, track?: ()
   const live = useRef(playing);
   live.current = playing;
   const [failed, setFailed] = useState(false);
+  // Building the 3D stalls the page, so it waits until the logo reveal is over.
+  const { reveal } = useWorkspace();
 
   useEffect(() => {
+    if (reveal) return;
     const el = canvas.current!;
     let scene: Scene | undefined;
     let raf = 0;
@@ -67,7 +71,7 @@ function useScene(kind: "stage" | "drift" | "band", playing: boolean, track?: ()
       scene?.dispose();
     };
     // The scene is built once; `track` only reads refs.
-  }, []);
+  }, [reveal]);
 
   return { canvas, failed };
 }

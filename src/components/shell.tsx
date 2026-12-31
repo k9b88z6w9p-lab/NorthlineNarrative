@@ -7,6 +7,7 @@ import { DoneCheck } from "~/components/done-check";
 import { Front } from "~/components/front";
 import { Toaster } from "~/components/fx";
 import { Icon } from "~/components/icons";
+import { Reveal } from "~/components/reveal";
 import { PLANS, TEAM_SIZE } from "~/lib/plans";
 import { LegalLinks } from "~/components/legal";
 import { Warp } from "~/components/warp";
@@ -44,7 +45,7 @@ const TITLES: Record<string, string> = {
 export function Shell({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const path = useLocation({ select: (l) => l.pathname });
-  const { items, responses, setDialog, saveError, dialog, account } = useWorkspace();
+  const { items, responses, setDialog, saveError, dialog, account, reveal, endReveal } = useWorkspace();
   const initials = account?.email?.slice(0, 2).toUpperCase();
   const nudges = buildFeed(items, responses).filter((n) => n.state !== "done").length;
   const close = () => setMenu(false);
@@ -157,6 +158,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <DoneCheck />
       <Warp />
       <Toaster />
+      {reveal && <Reveal done={endReveal} />}
     </div>
   );
 }
