@@ -85,9 +85,9 @@ export function Overview() {
         <Ridges />
         <div className="herotext">
           <p className="big">
-            Know what is due
+            Every obligation.
             <br />
-            before it is late.
+            Accounted for.
           </p>
         </div>
       </div>
