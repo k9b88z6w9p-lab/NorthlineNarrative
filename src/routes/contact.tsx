@@ -29,6 +29,12 @@ function Contact() {
             {site.supportPhone}
           </a>
         </p>
+        <p>
+          Or call {site.partnerName} on{" "}
+          <a className="more" href={`tel:+27${site.partnerPhone.replace(/\D/g, "").slice(1)}`}>
+            {site.partnerPhone}
+          </a>
+        </p>
       </section>
       <section className="card prose">
         <h2>Business details</h2>
