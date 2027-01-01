@@ -557,3 +557,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 @keyframes party-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .party i, .party .shock { display: none; } .donecheck circle, .donecheck path { stroke-dashoffset: 0; } }
+
+/* ---- Task scoreboard ---- */
+.scores { width: 100%; border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.scores th, .scores td { padding: 9px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+.scores tr > :first-child { width: 40%; text-align: left; overflow-wrap: anywhere; }
+.scores thead th { font-size: 12px; font-weight: 600; color: var(--mute); }
+.scores tbody th { font-weight: 600; }
+.scores td.late { color: #ff8f8f; font-weight: 700; }

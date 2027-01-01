@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { celebrate } from "~/components/done-check";
+import { Scoreboard } from "~/components/scoreboard";
 import { Decode, Rolling, still, toast } from "~/components/fx";
 import { daysUntil, fmtLong, fromISO, toISO, today } from "~/lib/demo";
 import { moneyTotals, rand, SETTLED, toCsv, TOOLS, type Kind, type NewEntry } from "~/lib/records";
@@ -225,6 +226,7 @@ export function ToolPage({ kind }: { kind: Kind }) {
           {kind === "task" && (
             <Today rows={state.rows.filter((r) => !r.done && r.person.toLowerCase() === state.me.toLowerCase())} />
           )}
+          {kind === "task" && state.boss && <Scoreboard rows={state.rows} me={state.me} />}
           <section className="card">
             <div className="listhead">
               <h2>Your list</h2>

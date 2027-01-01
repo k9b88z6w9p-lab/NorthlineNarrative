@@ -17,6 +17,8 @@ export type ToolState =
       rows: Entry[];
       canEdit: boolean;
       canDelete: boolean;
+      /** False for staff on someone else's team. */
+      boss: boolean;
       /** Teammates who can be assigned work. */
       people: string[];
       /** The signed-in person's email address. */
@@ -61,5 +63,5 @@ export const toolAction = createServerFn({ method: "POST" })
     const members = owner && kind !== "task" ? [] : (await teamMembers(q, payer)).map((m) => m.email);
     const boss = owner?.email ?? user.email;
     const people = kind === "task" && members.length ? [boss, ...members] : members;
-    return { access: "ok", rows: await listRecords(q, ws, kind), canEdit, canDelete, people, me: user.email, error };
+    return { access: "ok", rows: await listRecords(q, ws, kind), canEdit, canDelete, boss: !owner, people, me: user.email, error };
   });
