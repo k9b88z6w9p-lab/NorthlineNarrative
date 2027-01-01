@@ -40,16 +40,20 @@ function AccountPage() {
             View subscription
           </Link>
         )}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={account.reminderConsent}
-            disabled={saving}
-            onChange={(e) => void setReminders(e.target.checked)}
-          />
-          Email me reminders about my due dates (paid accounts)
-        </label>
-        <p className="small">Add {site.supportEmail} to your contacts so reminders don’t land in spam.</p>
+        {account.emailReminders && (
+          <>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={account.reminderConsent}
+                disabled={saving}
+                onChange={(e) => void setReminders(e.target.checked)}
+              />
+              Email me reminders about my due dates (paid accounts)
+            </label>
+            <p className="small">Add {site.supportEmail} to your contacts so reminders don’t land in spam.</p>
+          </>
+        )}
         {saveError && (
           <p role="alert" className="error">
             {saveError}

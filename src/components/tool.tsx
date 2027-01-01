@@ -41,6 +41,8 @@ export function ToolPage({ kind }: { kind: Kind }) {
   const [state, setState] = useState<ToolState | null>(null);
   const [form, setForm] = useState(blank);
   const [busy, setBusy] = useState(false);
+  // Long lists are drawn a page at a time, so a big team does not slow the phone down.
+  const [shown, setShown] = useState(100);
   const [failed, setFailed] = useState<string | null>(null);
 
   async function send(change: { add?: NewEntry; finish?: string; remove?: string }) {
@@ -247,7 +249,7 @@ export function ToolPage({ kind }: { kind: Kind }) {
             </div>
             {!state.rows.length && <p className="muted">Nothing here yet.</p>}
             <ul className="records">
-              {state.rows.map((r) => (
+              {state.rows.slice(0, shown).map((r) => (
                 <li key={r.id}>
                   <div>
                     <strong>{r.title}</strong>
@@ -294,6 +296,11 @@ export function ToolPage({ kind }: { kind: Kind }) {
                 </li>
               ))}
             </ul>
+            {state.rows.length > shown && (
+              <button type="button" className="ghost" onClick={() => setShown(shown + 100)}>
+                Show more ({state.rows.length - shown} left)
+              </button>
+            )}
           </section>
         </>
       )}

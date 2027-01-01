@@ -141,13 +141,7 @@ export function Board() {
             <button type="button" className="link" onClick={() => setDialog({ kind: "feed" })}>
               View in-site nudges
             </button>
-            {account?.emailReminders ? (
-              <span>Email reminders for subscribers</span>
-            ) : (
-              <button type="button" className="link plain" onClick={() => setDialog({ kind: "email" })}>
-                Preview a reminder email
-              </button>
-            )}
+            {account?.emailReminders && <span>Email reminders for subscribers</span>}
           </div>
         </section>
       </aside>

@@ -192,7 +192,8 @@ export const authenticate = createServerFn({ method: "POST" })
     if (signup && data.acceptTerms !== true)
       return { error: "Please accept the terms and privacy policy to create an account." };
     // Two limits: per account, so changing address does not help, and per address.
-    if (!allow(`email:${email}`, 10) || !allow(`ip:${address()}`, 30)) return { error: TOO_MANY };
+    // A whole office can share one address, so that limit is the looser one.
+    if (!allow(`email:${email}`, 10) || !allow(`ip:${address()}`, 300)) return { error: TOO_MANY };
     const reply = await fetch(`${base}/${signup ? "sign-up" : "sign-in"}/email`, {
       method: "POST",
       headers: {

@@ -70,6 +70,8 @@ const reminders = async (req: Request): Promise<Response> => {
   try {
     const q = await database();
     const { sent } = (await req.json().catch(() => ({}))) as { sent?: string[] };
+    // Emails are on hold unless the site says they are on.
+    if (process.env.EMAIL_REMINDERS !== "on") return Response.json({ emails: [] });
     if (sent) await markSent(q, sent);
     return Response.json({ emails: sent ? [] : await dueReminders(q) });
   } catch (error) {

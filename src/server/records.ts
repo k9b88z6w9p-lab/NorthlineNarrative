@@ -6,7 +6,7 @@ import { isRepeat, nextDue } from "~/lib/repeat";
 
 import type { Query } from "./store";
 
-export const MAX_RECORDS = 5000;
+export const MAX_RECORDS = 20000;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const SA = "at time zone 'Africa/Johannesburg'";
 

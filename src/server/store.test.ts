@@ -8,6 +8,7 @@ import { recordTerms, setReminderConsent, accountWorkspace, endSession, paidUnti
 import { dueReminders, markSent } from "./reminders";
 import { joinTeam, removeMember, startTrial, teamCode, teamMembers, teamOwner, trial } from "./team";
 import { addRecord, deleteRecord, finishRecord, listRecords } from "./records";
+import { TEAM_SIZE } from "~/lib/plans";
 import { moneyTotals, MONEY_TYPES, rand, toCsv } from "~/lib/records";
 import { addItem, clearItems, listItems, openWorkspace, respond, type Query } from "./store";
 
@@ -146,9 +147,15 @@ test("one free trial, and staff share a paid business list", async () => {
   await recordTerms(q, boss, true);
   expect((await dueReminders(q)).map((m) => m.to)).toEqual(["boss@b.co"]);
 
-  for (let i = 0; i < 48; i++) expect(await joinTeam(q, await person(`s${i}@b.co`), code)).toBeNull();
-  expect(await joinTeam(q, await person("eleventh@b.co"), code)).toContain("already has");
-  expect(await teamMembers(q, boss)).toHaveLength(49);
+  // Fill the team to two short of full, then join the last seat the normal way.
+  await q(
+    `with made as (insert into neon_auth."user" select gen_random_uuid(), 'x' || g || '@b.co', false
+       from generate_series(1, ${TEAM_SIZE - 3}) g returning id)
+     insert into team_members (member_id, owner_id) select id, '${boss}' from made`
+  );
+  expect(await joinTeam(q, await person("last@b.co"), code)).toBeNull();
+  expect(await joinTeam(q, await person("extra@b.co"), code)).toContain("already has");
+  expect(await teamMembers(q, boss)).toHaveLength(TEAM_SIZE - 1);
 
   expect(await teamCode(q, boss, true)).not.toBe(code);
   await removeMember(q, boss, staff);

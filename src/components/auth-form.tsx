@@ -8,7 +8,7 @@ import site from "../../site.json";
 export type AuthMode = "signin" | "signup";
 
 export function AuthForm({ mode, setMode }: { mode: AuthMode; setMode: (mode: AuthMode) => void }) {
-  const { signIn } = useWorkspace();
+  const { signIn, account } = useWorkspace();
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [reminders, setOptIn] = useState(false);
   const [email, setEmail] = useState("");
@@ -55,11 +55,15 @@ export function AuthForm({ mode, setMode }: { mode: AuthMode; setMode: (mode: Au
               <Link to="/privacy">Privacy policy</Link>.
             </span>
           </label>
-          <label className="check">
-            <input type="checkbox" checked={reminders} onChange={(e) => setOptIn(e.target.checked)} />
-            <span>Optional: email me reminders about my due dates (paid accounts).</span>
-          </label>
-          <p className="small">Add {site.supportEmail} to your contacts so reminders don’t land in spam.</p>
+          {account?.emailReminders && (
+            <>
+              <label className="check">
+                <input type="checkbox" checked={reminders} onChange={(e) => setOptIn(e.target.checked)} />
+                <span>Optional: email me reminders about my due dates (paid accounts).</span>
+              </label>
+              <p className="small">Add {site.supportEmail} to your contacts so reminders don’t land in spam.</p>
+            </>
+          )}
         </fieldset>
       )}
       {error && (
