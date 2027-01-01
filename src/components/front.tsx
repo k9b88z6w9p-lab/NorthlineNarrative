@@ -9,7 +9,7 @@ import { Drift, Showcase } from "~/components/showcase";
 import { LegalLinks } from "~/components/legal";
 import { useWorkspace } from "~/components/workspace";
 import { today } from "~/lib/demo";
-import { PLANS, TEAM_SIZE, TRIAL_DAYS } from "~/lib/plans";
+import { PLANS, TEAM_PLANS, TRIAL_DAYS } from "~/lib/plans";
 
 /** Pages that need an account. Everything else stays open. */
 export const PRIVATE_PATHS = ["/", "/calendar", "/fleet", "/staff-documents", "/money", "/tasks", "/account"];
@@ -130,7 +130,7 @@ function SignInScreen() {
       </section>
 
       <section className="band" aria-labelledby="price-h">
-        <h2 id="price-h">Two plans</h2>
+        <h2 id="price-h">Plans</h2>
         <div className="prices">
           <div>
             <h3>Personal</h3>
@@ -142,16 +142,18 @@ function SignInScreen() {
               Start free trial
             </button>
           </div>
-          <div>
-            <h3>Business</h3>
-            <p className="amount">
-              {PLANS.business.price} <small>a month</small>
-            </p>
-            <p>One company, up to {TEAM_SIZE} people including the owner.</p>
-            <button type="button" className="ghost" onClick={join}>
-              Create an account
-            </button>
-          </div>
+          {TEAM_PLANS.map((plan) => (
+            <div key={plan}>
+              <h3>{PLANS[plan].name}</h3>
+              <p className="amount">
+                {PLANS[plan].price} <small>a month</small>
+              </p>
+              <p>One company, up to {PLANS[plan].size} people including the owner.</p>
+              <button type="button" className="ghost" onClick={join}>
+                Create an account
+              </button>
+            </div>
+          ))}
         </div>
         <p className="small">
           <Link to="/subscription">Payment and plan details</Link>

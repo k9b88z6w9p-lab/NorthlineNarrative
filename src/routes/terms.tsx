@@ -27,7 +27,10 @@ function TermsPage() {
       <h2>Price and payment</h2>
       <ul>
         <li>Personal plan: R1500 per month, for one person.</li>
-        <li>Business plan: R3000 per month, for one business and up to 1000 people including the account owner.</li>
+        <li>
+          Business plans, each for one business, counting the account owner: R4000 per month for up to 250 people,
+          R7000 for up to 500, and R10 000 for up to 1000.
+        </li>
         <li>Billed monthly on the date you join; if you join on the 29th to 31st, on the 28th.</li>
         <li>Payment is made through Yoco. You are not charged automatically.</li>
         <li>You have 3 days’ grace. After that, paid features may stop until you pay.</li>

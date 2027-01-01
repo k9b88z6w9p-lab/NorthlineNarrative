@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 
 import { AvatarFan } from "~/components/fx";
 import { useWorkspace } from "~/components/workspace";
-import { TEAM_SIZE } from "~/lib/plans";
+import { PLANS } from "~/lib/plans";
 
 export function Team() {
   const { account, changeTeam, joinStaff, busy } = useWorkspace();
@@ -33,7 +33,7 @@ export function Team() {
       <section className="card account">
         <h2>Your staff</h2>
         <p>
-          Up to {TEAM_SIZE} people, including you. Staff create their own account, then enter this code
+          Up to {PLANS[account.plan ?? "business"].size} people, including you. Staff create their own account, then enter this code
           on their Account page:
         </p>
         <p className="code">{account.team.code}</p>

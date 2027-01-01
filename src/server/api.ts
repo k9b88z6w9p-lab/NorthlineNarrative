@@ -12,7 +12,7 @@ import {
   userFromToken,
   wantsReminders,
 } from "./account";
-import type { Plan } from "~/lib/plans";
+import { isTeamPlan, type Plan } from "~/lib/plans";
 import {
   joinTeam,
   paidPlan,
@@ -117,7 +117,7 @@ async function inWorkspace(
         process.env.PAYWALL === "on" &&
         !(user && (await q("select 1 from subscriptions where user_id = $1", [user.id])).length),
       team:
-        user && !owner && plan === "business"
+        user && !owner && isTeamPlan(plan)
           ? { code: await teamCode(q, user.id), members: await teamMembers(q, user.id) }
           : null,
       memberOf: owner?.email ?? null,

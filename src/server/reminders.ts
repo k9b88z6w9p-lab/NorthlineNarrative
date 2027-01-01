@@ -23,11 +23,11 @@ export async function dueReminders(q: Query): Promise<Reminder[]> {
        select s.user_id, s.user_id as owner_id from subscriptions s
        where s.reminders and s.paid_until + 4 >= ${TODAY}
          and not exists (select 1 from team_members m
-           join subscriptions o on o.user_id = m.owner_id and o.plan = 'business'
+           join subscriptions o on o.user_id = m.owner_id and o.plan like 'business%'
            where m.member_id = s.user_id)
        union all
        select m.member_id, m.owner_id from team_members m
-       join subscriptions s on s.user_id = m.owner_id and s.plan = 'business'
+       join subscriptions s on s.user_id = m.owner_id and s.plan like 'business%'
        where s.paid_until + 4 >= ${TODAY}
      ),
      due_items as (

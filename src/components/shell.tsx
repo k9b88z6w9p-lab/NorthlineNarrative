@@ -8,7 +8,7 @@ import { Front } from "~/components/front";
 import { Toaster } from "~/components/fx";
 import { Icon } from "~/components/icons";
 import { Reveal } from "~/components/reveal";
-import { PLANS, TEAM_SIZE } from "~/lib/plans";
+import { PLANS } from "~/lib/plans";
 import { LegalLinks } from "~/components/legal";
 import { Warp } from "~/components/warp";
 import { useWorkspace } from "~/components/workspace";
@@ -101,9 +101,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {PLANS.personal.price} <small>/ month</small>
             </p>
             <p>
-              Business, up to {TEAM_SIZE} people:
-              <br />
-              {PLANS.business.price} / month.
+              Business plans from {PLANS.business.price} / month.
             </p>
             <Link to="/subscription" onClick={close}>
               View subscription

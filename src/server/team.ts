@@ -1,5 +1,5 @@
 /** Free trials, and staff sharing a business owner's list. */
-import { TEAM_SIZE, TRIAL_DAYS, type Plan } from "~/lib/plans";
+import { isTeamPlan, PLANS, TRIAL_DAYS, type Plan } from "~/lib/plans";
 
 import { paidUntil } from "./account";
 import type { Query } from "./store";
@@ -19,7 +19,7 @@ export async function teamOwner(
 ): Promise<{ id: string; email: string } | null> {
   const [row] = await q(
     `select u.id::text as id, u.email from team_members m
-     join subscriptions s on s.user_id = m.owner_id and s.plan = 'business'
+     join subscriptions s on s.user_id = m.owner_id and s.plan like 'business%'
      join neon_auth."user" u on u.id = m.owner_id
      where m.member_id = $1`,
     [userId]
@@ -76,10 +76,12 @@ export async function joinTeam(q: Query, userId: string, code: string): Promise<
   if (!row) return "That code was not recognised.";
   const owner = String(row.id);
   if (owner === userId) return "That is your own team code.";
-  if ((await paidPlan(q, owner)) !== "business") return "That business subscription is not active.";
+  const plan = await paidPlan(q, owner);
+  if (!isTeamPlan(plan)) return "That business subscription is not active.";
+  const { size } = PLANS[plan!];
   if ((await teamMembers(q, userId)).length) return "Remove your own staff before joining a team.";
   const others = (await teamMembers(q, owner)).filter((m) => m.id !== userId);
-  if (others.length >= TEAM_SIZE - 1) return `That team already has ${TEAM_SIZE} people.`;
+  if (others.length >= size - 1) return `That team already has ${size} people.`;
   await q(
     `insert into team_members (member_id, owner_id) values ($1, $2)
      on conflict (member_id) do update set owner_id = excluded.owner_id, joined_at = now()`,

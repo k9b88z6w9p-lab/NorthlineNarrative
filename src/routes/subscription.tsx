@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Icon } from "~/components/icons";
 import { useWorkspace } from "~/components/workspace";
 import { fmtLong, fromISO } from "~/lib/demo";
-import { payUrl, PLANS, TEAM_SIZE, TRIAL_DAYS, type Plan } from "~/lib/plans";
+import { isTeamPlan, payUrl, PLAN_IDS, PLANS, TEAM_PLANS, TRIAL_DAYS, type Plan } from "~/lib/plans";
 
 export const Route = createFileRoute("/subscription")({
   head: () => ({ meta: [{ title: "Subscription — Northline Narrative" }] }),
@@ -18,10 +18,10 @@ const TOOL_LINES = [
   "Team tasks: who does what, by when",
 ];
 
-const FEATURES: Record<Plan, string[]> = {
-  personal: ["All five tools, for one person", ...TOOL_LINES],
-  business: [`All five tools, for up to ${TEAM_SIZE} people`, ...TOOL_LINES, "Each staff member has their own sign-in"],
-};
+const features = (plan: Plan) =>
+  isTeamPlan(plan)
+    ? [`All five tools, for up to ${PLANS[plan].size} people`, ...TOOL_LINES, "Each staff member has their own sign-in"]
+    : ["All five tools, for one person", ...TOOL_LINES];
 
 function Subscription() {
   const { account, beginTrial, busy } = useWorkspace();
@@ -51,17 +51,18 @@ function Subscription() {
             Pay next month with Yoco ({PLANS[account.plan].price})
           </a>
         </p>
-        {account.plan === "business" ? (
+        {isTeamPlan(account.plan) && (
           <Link to="/account" className="more">
             Add your staff
           </Link>
-        ) : (
-          <p>
-            <a className="more" href={payUrl("business")} target="_blank" rel="noopener noreferrer">
-              Move to Business for your staff ({PLANS.business.price})
+        )}
+        {TEAM_PLANS.filter((p) => PLANS[p].size > PLANS[account.plan!].size).map((p) => (
+          <p key={p}>
+            <a className="more" href={payUrl(p)} target="_blank" rel="noopener noreferrer">
+              Move to {PLANS[p].name}, up to {PLANS[p].size} people ({PLANS[p].price})
             </a>
           </p>
-        )}
+        ))}
         <Link to="/contact" className="more">
           Contact Northline
         </Link>
@@ -72,13 +73,13 @@ function Subscription() {
       <div>
         <h1>Choose your plan.</h1>
         <p className="sub">
-          Personal at {PLANS.personal.price} a month, or Business at {PLANS.business.price} a month for your
+          Personal at {PLANS.personal.price} a month, or a Business plan from {PLANS.business.price} a month for your
           whole team.
         </p>
       </div>
       <div className="plan">
-        {(["personal", "business"] as const).map((plan) => (
-          <section key={plan} className={plan === "business" ? "card main" : "card"}>
+        {PLAN_IDS.map((plan) => (
+          <section key={plan} className={isTeamPlan(plan) ? "card main" : "card"}>
             <div className="planhead">
               <h2 className="eyebrow lime">{PLANS[plan].name}</h2>
             </div>
@@ -86,7 +87,7 @@ function Subscription() {
               {PLANS[plan].price} <small>/ month</small>
             </p>
             <ul className="ticks">
-              {[...FEATURES[plan], ...(account?.emailReminders ? ["Email reminders as due dates get closer"] : [])].map(
+              {[...features(plan), ...(account?.emailReminders ? ["Email reminders as due dates get closer"] : [])].map(
                 (f) => (
                   <li key={f}>
                     <Icon name="tick" />

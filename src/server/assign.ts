@@ -18,7 +18,7 @@ export async function sendTo(
     // The person must be on this owner's team, and the owner on the business plan.
     const [member] = await q(
       `select u.email from team_members m
-       join subscriptions s on s.user_id = m.owner_id and s.plan = 'business'
+       join subscriptions s on s.user_id = m.owner_id and s.plan like 'business%'
        join neon_auth."user" u on u.id = m.member_id
        where m.owner_id = $1 and m.member_id = $2`,
       [ownerId, memberId]
