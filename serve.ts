@@ -126,4 +126,10 @@ const bindRetryingRace = async (): Promise<void> => {
 
 await bindRetryingRace();
 
+// The free host puts a site to sleep after 15 quiet minutes, and the next visitor waits about a
+// minute. Calling our own public address every 10 minutes counts as a visit.
+const PUBLIC_URL = process.env.RENDER_EXTERNAL_URL;
+if (PUBLIC_URL)
+  setInterval(() => void fetch(`${PUBLIC_URL}/favicon.png`).catch(() => {}), 10 * 60 * 1000);
+
 console.log(`team-site serving on http://${HOST}:${String(PORT)}`);

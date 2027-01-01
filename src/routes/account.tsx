@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { Backup } from "~/components/backup";
 import { Team } from "~/components/team";
 import { useWorkspace } from "~/components/workspace";
 import { fmtLong, fromISO } from "~/lib/demo";
@@ -59,6 +60,14 @@ function AccountPage() {
         </button>
       </section>
       <Team />
+      {!account.memberOf && <Backup />}
+      <section className="card account">
+        <h2>Put it on your phone like an app</h2>
+        <p className="muted">
+          Android: open this site in Chrome, tap the three dots, then “Add to Home screen”. iPhone: open it in Safari,
+          tap Share, then “Add to Home Screen”.
+        </p>
+      </section>
     </div>
   );
 }

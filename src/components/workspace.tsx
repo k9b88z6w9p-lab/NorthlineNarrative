@@ -26,6 +26,7 @@ export type Item = Obligation & {
   response: Response | null;
   assignee: string | null;
   forMe: boolean;
+  repeat?: string;
 };
 
 export type Dialog =
@@ -74,6 +75,7 @@ function useStore() {
     response: r.response,
     assignee: r.assignee,
     forMe: r.forMe,
+    repeat: r.repeat,
     detail: r.detail || (r.owner === "Unassigned" ? "No owner assigned" : "Saved"),
     amount: r.amount ?? undefined,
     reference: r.reference ?? undefined,

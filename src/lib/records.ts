@@ -10,9 +10,10 @@ export type Entry = {
   due: string;
   /** The day it was marked done or paid, or null. */
   done: string | null;
+  repeat?: string;
 };
 
-export type NewEntry = { title: string; detail: string; person: string; amount: string; due: string };
+export type NewEntry = { title: string; detail: string; person: string; amount: string; due: string; repeat?: string };
 
 type Tool = {
   name: string;

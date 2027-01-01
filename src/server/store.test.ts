@@ -13,7 +13,7 @@ import { addItem, clearItems, listItems, openWorkspace, respond, type Query } fr
 
 async function fresh(): Promise<Query> {
   const db = new PGlite();
-  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql", "0005_teams_trials.sql", "0006_records.sql", "0007_assign.sql"])
+  for (const name of ["0001_init.sql", "0002_accounts.sql", "0003_reminders.sql", "0004_consents.sql", "0005_teams_trials.sql", "0006_records.sql", "0007_assign.sql", "0008_repeat.sql"])
     await db.exec(readFileSync(`db/migrations/${name}`, "utf8"));
   await db.exec(`create schema neon_auth;
     create table neon_auth."user" (id uuid primary key, email text, banned boolean);
@@ -210,4 +210,20 @@ test("the other tools keep to their own list, add money up and remind the right 
   expect(staffMail.subject).toBe("Your tasks today: 1");
   expect(staffMail.body).toContain("Open shop");
   for (const other of ["Bank the cash", "NV 123", "Acme"]) expect(staffMail.body).not.toContain(other);
+});
+
+test("a repeating date comes back once when marked done", async () => {
+  const q = await fresh();
+  const ws = await openWorkspace(q, undefined);
+  await addRecord(q, ws, "fleet", {
+    title: "CA 123", detail: "Licence disc", person: "Sam", amount: "", due: "2027-01-31", repeat: "monthly",
+  });
+  const [first] = await listRecords(q, ws, "fleet");
+  await finishRecord(q, ws, "fleet", first.id);
+  await finishRecord(q, ws, "fleet", first.id);
+  const rows = await listRecords(q, ws, "fleet");
+  expect(rows.map((r) => [r.due, Boolean(r.done), r.repeat])).toEqual([
+    ["2027-02-28", false, "monthly"],
+    ["2027-01-31", true, "monthly"],
+  ]);
 });

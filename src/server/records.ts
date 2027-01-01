@@ -2,6 +2,8 @@
 import { fromISO, toISO } from "~/lib/demo";
 import { SETTLED, TOOLS, type Entry, type Kind, type NewEntry } from "~/lib/records";
 
+import { isRepeat, nextDue } from "~/lib/repeat";
+
 import type { Query } from "./store";
 
 export const MAX_RECORDS = 5000;
@@ -13,7 +15,7 @@ export const isKind = (kind: unknown): kind is Kind => typeof kind === "string" 
 export async function listRecords(q: Query, ws: string, kind: Kind): Promise<Entry[]> {
   return (await q(
     `select id, title, detail, person, amount::text as amount, to_char(due_date, 'YYYY-MM-DD') as due,
-       to_char(done_at ${SA}, 'YYYY-MM-DD') as done
+       to_char(done_at ${SA}, 'YYYY-MM-DD') as done, repeat
      from records where workspace_id = $1 and kind = $2 order by (done_at is not null), due_date, created_at`,
     [ws, kind]
   )) as Entry[];
@@ -39,19 +41,30 @@ export async function addRecord(q: Query, ws: string, kind: Kind, input: NewEntr
   const [count] = await q("select count(*)::int as n from records where workspace_id = $1", [ws]);
   if (Number(count.n) >= MAX_RECORDS) throw new Error("This workspace is full.");
   const settled = kind === "money" && SETTLED.includes(detail);
+  // Money that is already settled is a record of the past, so it never comes round again.
+  const repeat = !settled && isRepeat(input.repeat) ? input.repeat : "";
   await q(
-    `insert into records (id, workspace_id, kind, title, detail, person, amount, due_date, done_at)
+    `insert into records (id, workspace_id, kind, title, detail, person, amount, due_date, done_at, repeat, repeat_day)
      values ($1, $2, $3, $4, $5, $6, $7, $8::date,
-       case when $9::boolean then ($8::date + time '12:00') ${SA} end)`,
-    [crypto.randomUUID(), ws, kind, title, detail, person, amount || null, input.due, settled]
+       case when $9::boolean then ($8::date + time '12:00') ${SA} end, $10, $11)`,
+    [crypto.randomUUID(), ws, kind, title, detail, person, amount || null, input.due, settled, repeat, due.getDate()]
   );
 }
 
 export async function finishRecord(q: Query, ws: string, kind: Kind, id: string): Promise<void> {
   if (!UUID.test(id)) throw new Error("Unknown item.");
-  await q(
-    "update records set done_at = coalesce(done_at, now()) where id = $1 and workspace_id = $2 and kind = $3",
+  // Only the change from open to done makes the next one, so two taps cannot make two.
+  const [was] = await q(
+    `update records set done_at = now() where id = $1 and workspace_id = $2 and kind = $3 and done_at is null
+     returning to_char(due_date, 'YYYY-MM-DD') as due, repeat, repeat_day`,
     [id, ws, kind]
+  );
+  if (!was?.repeat) return;
+  await q(
+    `insert into records (id, workspace_id, kind, title, detail, person, amount, due_date, repeat, repeat_day)
+     select $2, workspace_id, kind, title, detail, person, amount, $3::date, repeat, repeat_day
+     from records where id = $1`,
+    [id, crypto.randomUUID(), nextDue(String(was.due), String(was.repeat), Number(was.repeat_day))]
   );
 }
 

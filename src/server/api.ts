@@ -25,6 +25,7 @@ import {
 } from "./team";
 import { sendTo } from "./assign";
 import { database } from "./db";
+import { listRecords } from "./records";
 import { allow } from "./limit";
 import {
   addItem,
@@ -278,4 +279,16 @@ export const signOut = createServerFn({ method: "POST" }).handler(async () => {
   if (token) await endSession(await database(), token);
   deleteCookie(SESSION, { path: "/" });
   deleteCookie(COOKIE, { path: "/" });
+});
+
+/** Everything in the owner's lists, for a copy they keep themselves. Staff have no copy of a company's data. */
+export const exportData = createServerFn({ method: "POST" }).handler(async () => {
+  const { q, user } = await signedIn();
+  if (!user || (await teamOwner(q, user.id))) return null;
+  const ws = await accountWorkspace(q, user.id, undefined);
+  const kinds = ["fleet", "staffdoc", "money", "task"] as const;
+  return {
+    calendar: await listItems(q, ws),
+    tools: await Promise.all(kinds.map(async (kind) => ({ kind, rows: await listRecords(q, ws, kind) }))),
+  };
 });

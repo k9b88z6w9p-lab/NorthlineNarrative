@@ -12,6 +12,7 @@ import {
   toISO,
   type Category,
 } from "~/lib/demo";
+import { REPEATS, repeatLabel } from "~/lib/repeat";
 import { buildFeed, nudgeMessage, statusLabel } from "~/lib/engine";
 import { MAX_DAYS_AHEAD } from "~/server/store";
 
@@ -103,6 +104,7 @@ function AddForm({ date: initial }: { date?: string }) {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<Category>("Client");
   const [owner, setOwner] = useState("");
+  const [repeat, setRepeat] = useState("");
   const [date, setDate] = useState(initial ?? toISO(addDays(today(), 21)));
   const [error, setError] = useState<string | null>(null);
 
@@ -114,7 +116,7 @@ function AddForm({ date: initial }: { date?: string }) {
     if (!parsed) return setError("Pick a due date.");
     if (daysUntil(parsed) < 0) return setError("Pick a date from today onwards.");
     if (daysUntil(parsed) > MAX_DAYS_AHEAD) return setError("Pick a date within the next year.");
-    if (await add({ title: clean, category, owner, due: date, assignee: assignee || undefined })) setDialog(null);
+    if (await add({ title: clean, category, owner, due: date, assignee: assignee || undefined, repeat })) setDialog(null);
   }
 
   return (
@@ -170,6 +172,16 @@ function AddForm({ date: initial }: { date?: string }) {
             onChange={(e) => setDate(e.target.value)}
           />
         </label>
+        <label>
+          Repeat
+          <select value={repeat} onChange={(e) => setRepeat(e.target.value)}>
+            {REPEATS.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
         {(error || saveError) && (
           <p role="alert" className="error">
             {error || saveError}
@@ -198,6 +210,7 @@ export function Dialogs() {
           {item.category}, {fmtLong(fromISO(item.due)!)}, {item.owner}
         </p>
         <p className="muted">{item.detail}</p>
+        {item.repeat && item.response !== "done" && <p className="muted">{repeatLabel(item.repeat)}</p>}
         {item.forMe && <p className="pill">Sent to you</p>}
         {item.assignee && !item.forMe && item.response !== "done" && (
           <p className="muted">{item.response ? "They have said they are on it." : "Not acknowledged yet."}</p>

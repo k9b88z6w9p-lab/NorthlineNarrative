@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { REPEATS, repeatLabel } from "~/lib/repeat";
 import { celebrate } from "~/components/done-check";
 import { Scoreboard } from "~/components/scoreboard";
 import { Decode, Rolling, still, toast } from "~/components/fx";
@@ -36,7 +37,7 @@ function Today({ rows }: { rows: { id: string; title: string; due: string }[] })
 
 export function ToolPage({ kind }: { kind: Kind }) {
   const tool = TOOLS[kind];
-  const blank: NewEntry = { title: "", detail: tool.detail?.options[0] ?? "", person: "", amount: "", due: "" };
+  const blank: NewEntry = { title: "", detail: tool.detail?.options[0] ?? "", person: "", amount: "", due: "", repeat: "" };
   const [state, setState] = useState<ToolState | null>(null);
   const [form, setForm] = useState(blank);
   const [busy, setBusy] = useState(false);
@@ -102,7 +103,7 @@ export function ToolPage({ kind }: { kind: Kind }) {
   }
 
   const field = (key: keyof NewEntry) => ({
-    value: form[key],
+    value: form[key] ?? "",
     onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }),
   });
 
@@ -199,6 +200,16 @@ export function ToolPage({ kind }: { kind: Kind }) {
                   {tool.due}
                   <input type="date" required {...field("due")} />
                 </label>
+                <label>
+                  Repeat
+                  <select {...field("repeat")}>
+                    {REPEATS.map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <datalist id="people">
                   {state.people.map((p) => (
                     <option key={p} value={p} />
@@ -241,7 +252,7 @@ export function ToolPage({ kind }: { kind: Kind }) {
                   <div>
                     <strong>{r.title}</strong>
                     <span className="small">
-                      {[r.detail, r.person, r.amount && rand(Math.round(Number(r.amount) * 100)), fmtLong(fromISO(r.due)!)]
+                      {[r.detail, r.person, r.amount && rand(Math.round(Number(r.amount) * 100)), fmtLong(fromISO(r.due)!), !r.done && repeatLabel(r.repeat ?? "")]
                         .filter(Boolean)
                         .join(", ")}
                     </span>
