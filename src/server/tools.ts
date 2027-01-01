@@ -46,11 +46,22 @@ export const toolAction = createServerFn({ method: "POST" })
     const ws = await accountWorkspace(q, payer, owner ? undefined : getCookie("cadence_ws"));
     const canDelete = canEdit && !owner;
     let error: string | undefined;
+    // Staff see, and can finish, only the tasks given to them. The owner sees everyone's.
+    const mine = (rows: Entry[]) =>
+      owner && kind === "task" ? rows.filter((r) => r.person.trim().toLowerCase() === user.email.toLowerCase()) : rows;
     try {
       if (data.add || data.finish || data.remove) {
         if (!canEdit) throw new Error("A subscription is needed to make changes.");
-        if (data.add) await addRecord(q, ws, kind, data.add);
-        if (data.finish) await finishRecord(q, ws, kind, data.finish);
+        // A task a staff member leaves unassigned is their own, so it does not vanish from their list.
+        if (data.add) {
+          const own = owner && kind === "task" && !data.add.person.trim();
+          await addRecord(q, ws, kind, own ? { ...data.add, person: user.email } : data.add);
+        }
+        if (data.finish) {
+          if (!mine(await listRecords(q, ws, kind)).some((r) => r.id === data.finish))
+            throw new Error("That task is not yours.");
+          await finishRecord(q, ws, kind, data.finish);
+        }
         if (data.remove) {
           if (!canDelete) throw new Error("Only the account owner can delete.");
           await deleteRecord(q, ws, kind, data.remove);
@@ -63,5 +74,5 @@ export const toolAction = createServerFn({ method: "POST" })
     const members = owner && kind !== "task" ? [] : (await teamMembers(q, payer)).map((m) => m.email);
     const boss = owner?.email ?? user.email;
     const people = kind === "task" && members.length ? [boss, ...members] : members;
-    return { access: "ok", rows: await listRecords(q, ws, kind), canEdit, canDelete, boss: !owner, people, me: user.email, error };
+    return { access: "ok", rows: mine(await listRecords(q, ws, kind)), canEdit, canDelete, boss: !owner, people, me: user.email, error };
   });
